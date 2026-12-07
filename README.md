@@ -12,6 +12,7 @@ The claude.ai version keeps working on its own. Nothing here changes it.
 | `config.js` | The only file you edit: your Supabase Project URL and publishable key. |
 | `supabase-bridge.js` | Connects the platform to Supabase: sign-in screen, database, live updates, files. |
 | `vendor/supabase-js-2.120.0.min.js` | The Supabase library, kept here so the site does not depend on a CDN. |
+| `basemap-th.js` | Outline map data (Natural Earth, public domain) for the Facility Management site map. The street map uses OpenStreetMap / CARTO tiles and Leaflet from cdn.jsdelivr.net. |
 | `supabase/setup.sql` | Creates the database table, access rules and file storage. Run it once. |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
 
@@ -74,7 +75,7 @@ To stop anyone from creating an account, turn off **Allow new users to sign up**
 - **Free plan pauses.** A free Supabase project pauses after about a week with no use, and has no automatic backups. Download a full backup monthly (Data & storage), or move to the Pro plan.
 - **iApp Thai law search** works only on claude.ai, because it runs through claude.ai connectors. Everything else works here. It can be added later through a Supabase Edge Function.
 - **Removing someone.** Set them to Removed in Users & access, and delete their user in **Authentication → Users**.
-- **Updating the platform.** Replace `index.html` in the repository with the new version. Leave `config.js` as it is.
+- **Updating the platform.** Replace `index.html` (and `basemap-th.js` if it changed) in the repository with the new version. Leave `config.js` as it is.
 
 ## Access rules (enforced by the database)
 

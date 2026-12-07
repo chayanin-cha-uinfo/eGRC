@@ -206,6 +206,40 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
   .dl{grid-template-columns:1fr}.dl dt{margin-top:6px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* site map */
+.smap-slot{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--panel2)}
+.smap-wait{display:grid;place-items:center;height:100%;color:var(--faint);font-size:12.5px}
+.smap{position:absolute;inset:0;font:inherit}
+.smap .leaflet-control-attribution{font-size:10.5px;background:color-mix(in srgb,var(--panel) 82%,transparent);color:var(--mut)}
+.smap .leaflet-control-attribution a{color:var(--acc)}
+.smap .leaflet-bar a{background:var(--panel);color:var(--ink);border-bottom-color:var(--line)}
+.smap .leaflet-bar a:hover{background:var(--panel2)}
+.smap-pin-w{background:none;border:0}
+.smap-pin{position:absolute;left:1px;top:1px;width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.35);display:grid;place-items:center}
+.smap-pin i{width:8px;height:8px;border-radius:50%;background:#fff}
+.smap-pin.dim{opacity:.5}
+.smap-cl-w{background:none;border:0}
+.smap-cl{display:grid;place-items:center;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.smap-cl b{display:grid;place-items:center;width:calc(100% - 12px);height:calc(100% - 12px);border-radius:50%;background:var(--panel);color:var(--ink);font:600 12.5px var(--f-mono)}
+.smap-pl{background:none;border:0;white-space:nowrap}
+.smap-pl i{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;background:#7b8a85;border:1px solid #fff}
+.smap-pl span{position:absolute;left:9px;top:-5px;font-size:11px;font-weight:500;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel),0 0 2px var(--panel)}
+.smap .leaflet-popup-content-wrapper,.smap .leaflet-popup-tip{background:var(--panel);color:var(--ink);box-shadow:var(--shadow),0 6px 20px rgba(0,0,0,.18)}
+.smap .leaflet-popup-content{margin:12px 14px;font-size:13px;line-height:1.45}
+.smap .leaflet-container a.leaflet-popup-close-button,.smap a.leaflet-popup-close-button{color:var(--mut)}
+.smp-t{font-weight:600;font-size:14px;margin-bottom:2px}
+.smp-p{margin:6px 0 4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.smp-w{margin-top:3px}.smp-w .red{color:var(--red)}.smp-w .amb{color:var(--amb)}
+.smp-a{display:flex;gap:12px;align-items:center;margin-top:9px}
+.smap-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.smap-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.smap-seg button{border:0;background:var(--panel);color:var(--mut);font:inherit;font-size:12px;padding:3px 10px;cursor:pointer}
+.smap-seg button+button{border-left:1px solid var(--line)}
+.smap-seg button.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.smap-seg button:disabled{opacity:.45;cursor:not-allowed}
+.smap-lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px;color:var(--mut)}
+.smap-lg span{display:inline-flex;align-items:center;gap:5px}.smap-lg b{color:var(--ink);font-weight:600}
+.smap-lg i{width:10px;height:10px;border-radius:50%;display:inline-block}.smap-lg i.dim{background:var(--faint);opacity:.45}
 </style>
 <div id="app">
   <aside id="side"><div class="brand"><div class="seal">GRC</div><div><b>eGRC Platform</b><small id="orgname">Governance · Risk · Compliance</small></div></div><nav id="nav"></nav><div class="foot" id="foot"></div></aside>
@@ -1911,7 +1945,7 @@ SCHEMA.sites=[F('name','Site name','t',null,{req:1,full:1}),F('stype','Site type
   SEC('Physical security & safety'),F('measures','Measures','multi',SEC_MEASURES),F('lastDrill','Last fire / evacuation drill','date'),F('lastInspection','Last safety inspection','date'),F('contacts','Emergency contacts','table',[['name','Name'],['role','Role'],['phone','Phone']]),F('notes','Notes','area')];
 HOOK.beforeSave.sites=r=>{const m=/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(r.lat||'');if(m){r.lat=m[1];r.lng=m[2]}if(r.lat!==''&&r.lat!=null&&(isNaN(+r.lat)||Math.abs(+r.lat)>90))return 'Latitude must be between -90 and 90.';if(r.lng!==''&&r.lng!=null&&(isNaN(+r.lng)||Math.abs(+r.lng)>180))return 'Longitude must be between -180 and 180.';return r};
 const gmaps=s=>s.lat&&s.lng?`https://www.google.com/maps?q=${encodeURIComponent(s.lat+','+s.lng)}`:s.address?`https://www.google.com/maps/search/${encodeURIComponent(s.address)}`:'';
-DETAIL.sites=r=>{let h=detailDefault('sites',r);const g=gmaps(r);h+=`<div class="dsec">Location</div><div class="sm">${r.lat&&r.lng?esc(r.lat+', '+r.lng):'<span class="faint">No coordinates</span>'} ${g?`· <a href="${esc(g)}" target="_blank" rel="noopener">Open in Google Maps</a>`:''}</div>`;
+DETAIL.sites=r=>{let h=detailDefault('sites',r);const g=gmaps(r);h+=`<div class="dsec">Location</div><div class="sm">${r.lat&&r.lng?esc(r.lat+', '+r.lng):'<span class="faint">No coordinates</span>'} ${smapHas(r)?`· <a href="javascript:void 0" onclick="smapShow(${js(r.id)})">Show on the map</a> `:''}${g?`· <a href="${esc(g)}" target="_blank" rel="noopener">Open in Google Maps</a>`:''}</div>`;
   const as=D.systems.filter(a=>a.site===r.id);h+=`<div class="dsec">Assets at this site (${as.length})</div>`+(as.length?'<div class="blk list1">'+as.map(a=>`<div>${refLink('systems',a.id)} <span class="xs mut">${esc(a.siteArea||'')}</span></div>`).join('')+'</div>':'')+(canEditMaster()?btn('+ Asset here',`editRec('systems',null,{site:${js(r.id)},status:'Active',holdsPd:'No'})`,{cls:'sm'}):'');
   const used=[...D.processes.filter(p=>arr(p.sites).includes(r.id)).map(x=>['processes',x]),...D.incidents.filter(p=>arr(p.sites).includes(r.id)).map(x=>['incidents',x]),...D.bia.filter(p=>arr(p.sites).includes(r.id)).map(x=>['bia',x]),...D.bplans.filter(p=>arr(p.sites).includes(r.id)).map(x=>['bplans',x])];
   h+='<div class="dsec">Used by</div>'+(used.length?'<div class="blk list1">'+used.map(([k,x])=>`<div><span class="pill">${esc(C[k].name)}</span>${refLink(k,x.id)}</div>`).join('')+'</div>':'<div class="sm faint">Not linked from other registers.</div>');return h};
@@ -1923,7 +1957,7 @@ function vFacOverview(){const ss=D.sites.filter(s=>s.status!=='Closed');const de
   PAGE.acts=canEditMaster()||canW('fac','create')?btn('+ Site',"editRec('sites',null,{status:'Active',country:'Thailand'})",{cls:'p'}):'';
   const lease=ss.filter(s=>s.leaseEnd&&dDiff(s.leaseEnd,today())<=180);
   let h=kpis([kpi(ss.filter(s=>s.status==='Active').length,'Sites in use',{go:'fac-sites'}),kpi(ss.filter(s=>['Critical','High'].includes(s.criticality)).length,'Critical / high'),kpi(D.systems.filter(a=>a.site).length,'Assets located',{s:devs.length+' devices / records with no site'}),kpi(ss.filter(s=>!s.lat||!s.lng).length,'Sites without map location'),kpi(lease.length,'Leases ending in 180 days',{s:ss.filter(drillDue).length+' fire drills overdue',cls:lease.length?'amb':''})]);
-  h+=card('Map',siteMapSvg(ss),{acts:btn('Open map',"go('fac-map')",{cls:'sm'})});
+  SMAP.data.ov={sites:ss,mode:'crit',fit:'ov'};h+=card('Map',smapSlot('ov','340px')+smapLegend(ss,'crit')+smapBaseNote(),{acts:btn('Open map',"go('fac-map')",{cls:'sm'})});
   const att=[...ss.filter(s=>!s.lat||!s.lng).map(s=>[s,'No map location','']),...lease.map(s=>[s,'Lease ends '+fmtD(s.leaseEnd),'amb']),...ss.filter(drillDue).map(s=>[s,'No fire drill in the last 12 months','red'])];
   h+=card('Needs attention',att.length?'<div class="list1">'+att.map(([s,t,c])=>`<div>${refLink('sites',s.id)} <span class="pill ${c}">${esc(t)}</span></div>`).join('')+'</div>':'<div class="mut sm">Nothing needs attention.</div>');return h}
 function vSites(){const id='fac-list';const u=ui(id);let rows=D.sites;if(u.t)rows=rows.filter(s=>s.stype===u.t);if(u.c)rows=rows.filter(s=>s.criticality===u.c);
@@ -1935,8 +1969,103 @@ function siteMapSvg(ss){const pts=ss.filter(s=>s.lat&&s.lng&&!isNaN(+s.lat)&&!is
   const W=640,H=th?560:360;const x=lo=>(lo-lo0)/(lo1-lo0)*(W-40)+20,y=la=>(la1-la)/(la1-la0)*(H-40)+20;const col={Critical:'var(--red)',High:'var(--amb)',Medium:'var(--blu)',Low:'var(--grn)'};
   let g='';for(let la=Math.ceil(la0);la<=la1;la+=th?2:5)g+=`<line x1="20" x2="${W-20}" y1="${y(la)}" y2="${y(la)}" stroke="var(--line2)"/><text x="4" y="${y(la)+3}" font-size="9" fill="var(--faint)">${la}°</text>`;for(let lo=Math.ceil(lo0);lo<=lo1;lo+=th?2:5)g+=`<line y1="20" y2="${H-20}" x1="${x(lo)}" x2="${x(lo)}" stroke="var(--line2)"/><text y="${H-6}" x="${x(lo)-8}" font-size="9" fill="var(--faint)">${lo}°E</text>`;
   const bkk=th?`<circle cx="${x(100.5018)}" cy="${y(13.7563)}" r="2" fill="var(--faint)"/><text x="${x(100.5018)+5}" y="${y(13.7563)+12}" font-size="9" fill="var(--faint)">Bangkok</text>`:'';
-  return `<div class="tw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;background:var(--panel2);border-radius:8px">${g}${bkk}${pts.map(s=>`<g style="cursor:pointer" onclick="openRec('sites',${js(s.id)})"><title>${esc(s.name)} · ${esc(s.stype||'')} · ${D.systems.filter(a=>a.site===s.id).length} assets</title><circle cx="${x(+s.lng)}" cy="${y(+s.lat)}" r="7" fill="${col[s.criticality]||'var(--acc)'}" stroke="var(--panel)" stroke-width="2"/><text x="${x(+s.lng)+10}" y="${y(+s.lat)+4}" font-size="11" fill="var(--ink)">${esc(trunc(s.name,24))}</text></g>`).join('')}</svg></div><div class="xs mut">Schematic map: sites plotted by latitude and longitude, coloured by criticality. Street maps cannot load inside the platform; use "Open in Google Maps" on each site.</div>`}
-function vSiteMap(){const ss=D.sites.filter(s=>s.status!=='Closed');return card('Sites',siteMapSvg(ss))+card('Sites with a location',list('fac-map',ss.filter(s=>s.lat&&s.lng),[['Site',r=>refLink('sites',r.id)],['Type',r=>esc(r.stype||'')],['Coordinates',r=>`<span class="mono">${esc(r.lat)}, ${esc(r.lng)}</span>`],['Criticality',r=>sevPill(r.criticality)],['Assets',r=>String(D.systems.filter(a=>a.site===r.id).length),{n:1}]]),{flush:1})}
+  return `<div class="tw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;background:var(--panel2);border-radius:8px">${g}${bkk}${pts.map(s=>`<g style="cursor:pointer" onclick="openRec('sites',${js(s.id)})"><title>${esc(s.name)} · ${esc(s.stype||'')} · ${D.systems.filter(a=>a.site===s.id).length} assets</title><circle cx="${x(+s.lng)}" cy="${y(+s.lat)}" r="7" fill="${col[s.criticality]||'var(--acc)'}" stroke="var(--panel)" stroke-width="2"/><text x="${x(+s.lng)+10}" y="${y(+s.lat)+4}" font-size="11" fill="var(--ink)">${esc(trunc(s.name,24))}</text></g>`).join('')}</svg></div><div class="xs mut">Schematic map (the interactive map could not load): sites plotted by latitude and longitude, coloured by criticality. Use "Open in Google Maps" on each site for street detail.</div>`}
+/* ---- Site map: Leaflet + marker clustering. Street tiles (OpenStreetMap / CARTO) where the page allows them; otherwise a bundled outline map (Natural Earth, basemap-th.js). ---- */
+const SMAP={st:0,maps:{},data:{},noTiles:false,tilesOk:false,focus:null,pref:(()=>{try{return localStorage.getItem('egrc-smap-base')||'street'}catch(e){return 'street'}})()};
+const SMAP_CDN='https://cdn.jsdelivr.net/npm/';
+const smapHas=s=>s&&s.lat!==''&&s.lat!=null&&s.lng!==''&&s.lng!=null&&!isNaN(+s.lat)&&!isNaN(+s.lng)&&Math.abs(+s.lat)<=90&&Math.abs(+s.lng)<=180;
+const smapDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
+function smapPal(){return smapDark()?{crit:'#ff5a4f',high:'#f59a4a',med:'#e6c552',low:'#6cc48b',blue:'#7fa9e6',none:'#7d8c87'}:{crit:'#b3261e',high:'#e0711b',med:'#c99a12',low:'#2c7444',blue:'#2a5ea6',none:'#8b9792'}}
+const SMAP_MODES={
+  crit:{l:'Criticality',f:s=>s.criticality||'',k:[['Critical','crit'],['High','high'],['Medium','med'],['Low','low'],['','none','Not set']]},
+  status:{l:'Status',f:s=>s.status||'',k:[['Active','low'],['Planned','blue'],['Under renovation','high'],['Closed','none'],['','none','Not set']]},
+  risk:{l:'IS risk',f:(s,ctx)=>(ctx.risk[s.id]||{}).lvl||'',k:[['Very high','crit'],['High','high'],['Medium','med'],['Low','low'],['','none','No IS risk rows']],ok:()=>can('csrm','view')}};
+function smapModes(){return Object.entries(SMAP_MODES).filter(([,m])=>!m.ok||m.ok())}
+function smapCls(mode,s,ctx){const m=SMAP_MODES[mode]||SMAP_MODES.crit;const v=m.f(s,ctx);let i=m.k.findIndex(x=>x[0]===v);if(i<0)i=m.k.length-1;return {i,c:smapPal()[m.k[i][1]],l:m.k[i][2]||m.k[i][0]}}
+/* highest current-stage IS risk per site (IS risk register rows link to sites through Site codes) */
+function siteRiskMap(){const m={};try{if(!can('csrm','view'))return m;const set=isSet();const sm=set.siteMap||{};D.isrows.filter(r=>r.cycle===set.currentCycle).forEach(r=>{const sid=sm[r.site];if(!sid)return;const sc=isScore(r,'c')||isScore(r,'i');const o=m[sid]||(m[sid]={sc:0,n:0});o.n++;if(sc>o.sc)o.sc=sc});Object.values(m).forEach(o=>o.lvl=o.sc?isLevel(o.sc):'')}catch(e){}return m}
+function smapCss(h){if(document.querySelector('link[data-smap="'+h+'"]'))return;const l=document.createElement('link');l.rel='stylesheet';l.href=SMAP_CDN+h;l.dataset.smap=h;document.head.appendChild(l)}
+function smapJs(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;const t=setTimeout(()=>no(new Error('timeout')),20000);s.onload=()=>{clearTimeout(t);ok()};s.onerror=()=>{clearTimeout(t);no(new Error('Could not load '+src))};document.head.appendChild(s)})}
+function smapLib(){if(SMAP.st===2)return Promise.resolve();if(SMAP.p)return SMAP.p;SMAP.st=1;
+  smapCss('leaflet@1.9.4/dist/leaflet.css');smapCss('leaflet.markercluster@1.5.3/dist/MarkerCluster.css');
+  SMAP.p=(window.L&&L.map?Promise.resolve():smapJs(SMAP_CDN+'leaflet@1.9.4/dist/leaflet.js')).then(()=>L.markerClusterGroup?0:smapJs(SMAP_CDN+'leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js')).then(()=>{SMAP.st=2},e=>{SMAP.st=3;SMAP.p=null;throw e});return SMAP.p}
+function smapBasemap(){if(window.EGRC_BASEMAP)return Promise.resolve(window.EGRC_BASEMAP);if(!SMAP.bp)SMAP.bp=smapJs('basemap-th.js').then(()=>window.EGRC_BASEMAP||null,()=>{SMAP.bp=null;return null});return SMAP.bp}
+function smapSlot(k,h){AFTER.push(()=>smapMount(k));return `<div class="smap-slot" id="smap-${k}" style="height:${h}"><div class="smap-wait">Loading map…</div></div>`}
+function smapMount(k){const slot=document.getElementById('smap-'+k);if(!slot)return;
+  if(SMAP.st===3){slot.style.height='auto';slot.innerHTML=siteMapSvg((SMAP.data[k]||{}).sites||[]);return}
+  if(SMAP.st!==2){smapLib().then(()=>smapMount(k),()=>smapMount(k));return}
+  let M=SMAP.maps[k];
+  if(!M){const el=document.createElement('div');el.className='smap';slot.replaceChildren(el);
+    const map=L.map(el,{zoomControl:true,worldCopyJump:true,minZoom:2,maxZoom:18});map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    map.createPane('smBase').style.zIndex=150;map.createPane('smLbl').style.zIndex=390;map.getPane('smLbl').style.pointerEvents='none';
+    const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:46,spiderfyOnMaxZoom:true,iconCreateFunction:smapClusterIcon});map.addLayer(cluster);
+    map.on('zoomend',()=>smapLabels(M));
+    M=SMAP.maps[k]={k,el,map,cluster,markers:{}};map.setView([13.2,101],5)}
+  else{if(M.el.parentNode!==slot)slot.replaceChildren(M.el);M.map.invalidateSize({pan:false})}
+  smapApplyBase(M);smapUpdate(M)}
+function smapSetBase(p){SMAP.pref=p;try{localStorage.setItem('egrc-smap-base',p)}catch(e){}Object.values(SMAP.maps).forEach(smapApplyBase);render()}
+function smapApplyBase(M){const want=(SMAP.pref==='street'&&!SMAP.noTiles)?'street':'outline';const dark=smapDark();const key=want+(dark?'-d':'-l');if(M.baseKey===key)return;M.baseKey=key;M.map.setMaxZoom(want==='street'?18:11);
+  ['tile','vec','lbl'].forEach(x=>{if(M[x]){M.map.removeLayer(M[x]);M[x]=null}});
+  M.el.style.background=dark?'#0f1b20':'#d9e6ec';
+  smapBasemap().then(b=>{if(!b||M.baseKey!==key)return;const v=smapVector(b,dark,want==='outline');M.vec=v.base;v.base.addTo(M.map);if(v.lbl){M.lbl=v.lbl;M.lblItems=v.items;v.lbl.addTo(M.map);smapLabels(M)}});
+  if(want==='street'){const url=`https://{s}.basemaps.cartocdn.com/${dark?'dark_all':'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`;
+    const t=L.tileLayer(url,{subdomains:'abcd',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'});
+    let ok=false;t.on('tileload',()=>{ok=true;SMAP.tilesOk=true});
+    t.on('tileerror',()=>{if(ok||SMAP.tilesOk||SMAP.noTiles)return;SMAP.noTiles=true;Object.values(SMAP.maps).forEach(smapApplyBase);dirty()});
+    M.tile=t;t.addTo(M.map)}}
+function smapVector(b,dark,labels){const P=dark?{land:'#1a2428',th:'#202c31',thl:'#344a51',bd:'#5b7078',road:'#6b5a40',riv:'#2f5c70',water:'#0f1b20',txt:'#c9d4d1'}:{land:'#eef0ea',th:'#fbfbf7',thl:'#c3cec9',bd:'#8e9c97',road:'#e3b37c',riv:'#93bdd0',water:'#d9e6ec',txt:'#3d4a46'};
+  const r=L.canvas({pane:'smBase',padding:.5});const o={pane:'smBase',renderer:r,interactive:false};
+  const base=L.layerGroup([
+    L.geoJSON(b.countries,{...o,style:{color:P.bd,weight:.8,fillColor:P.land,fillOpacity:1}}),
+    L.geoJSON(b.neigh,{...o,style:{color:P.bd,weight:.8,fillColor:P.land,fillOpacity:1}}),
+    L.geoJSON(b.prov,{...o,style:{color:P.thl,weight:.7,fillColor:P.th,fillOpacity:1}}),
+    L.geoJSON(b.lakes,{...o,style:{stroke:false,fillColor:P.water,fillOpacity:1}}),
+    L.geoJSON(b.rivers,{...o,style:{color:P.riv,weight:1}}),
+    L.geoJSON(b.roads,{...o,style:f=>({color:P.road,weight:f.properties.type==='Major Highway'?1.4:.8,opacity:.9})}),
+    L.geoJSON(b.thai,{...o,style:{color:P.bd,weight:1.2,fill:false}})]);
+  base.getAttribution=()=>'Outline map: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>';
+  if(!labels)return {base};
+  const items=b.places.map(([n,la,lo,sr,cap])=>({sr:cap&&sr>2?2:sr,m:L.marker([la,lo],{pane:'smLbl',interactive:false,keyboard:false,icon:L.divIcon({className:'smap-pl',html:`<i></i><span style="color:${P.txt}">${esc(n)}</span>`,iconSize:[6,6],iconAnchor:[3,3]})})}));
+  return {base,lbl:L.layerGroup(),items}}
+function smapLabels(M){if(!M||!M.lbl||!M.lblItems)return;const z=M.map.getZoom();const lim=z<=3?0:z<=4?1:z<=5?3:z<=6?5:z<=7?7:99;M.lblItems.forEach(x=>{const on=x.sr<=lim;if(on&&!M.lbl.hasLayer(x.m))M.lbl.addLayer(x.m);else if(!on&&M.lbl.hasLayer(x.m))M.lbl.removeLayer(x.m)})}
+function smapClusterIcon(cl){const ms=cl.getAllChildMarkers();const cnt={};ms.forEach(m=>{const k=m.options.ci+'|'+m.options.cv;cnt[k]=(cnt[k]||0)+1});let a=0;
+  const seg=Object.keys(cnt).sort((x,y)=>parseInt(x)-parseInt(y)).map(k=>{const b=a+cnt[k]/ms.length*360;const s=`${k.split('|')[1]} ${a}deg ${b}deg`;a=b;return s}).join(',');
+  const n=ms.length,sz=n<10?36:n<50?42:50;return L.divIcon({className:'smap-cl-w',html:`<span class="smap-cl" style="background:conic-gradient(${seg});width:${sz}px;height:${sz}px"><b>${n}</b></span>`,iconSize:[sz,sz]})}
+function smapUpdate(M){const d=SMAP.data[M.k];if(!d)return;const ctx={risk:siteRiskMap()};const pts=d.sites.filter(smapHas);const dark=smapDark();
+  const cls=pts.map(s=>smapCls(d.mode,s,ctx));
+  const key=JSON.stringify([d.mode,dark,pts.map((s,i)=>[s.id,+s.lat,+s.lng,s.name,s.status,cls[i].i])]);
+  if(key!==M.key){M.key=key;M.cluster.clearLayers();M.markers={};
+    const ms=pts.map((s,i)=>{const c=cls[i];const m=L.marker([+s.lat,+s.lng],{ci:c.i,cv:c.c,title:s.name,alt:s.name,riseOnHover:true,
+      icon:L.divIcon({className:'smap-pin-w',html:`<span class="smap-pin${s.status==='Active'?'':' dim'}" style="--c:${c.c}"><i></i></span>`,iconSize:[26,34],iconAnchor:[13,33],popupAnchor:[0,-30]})});
+      m.bindPopup(()=>smapPopup(s.id),{maxWidth:300,minWidth:220,autoPanPadding:[30,30]});M.markers[s.id]=m;return m});
+    M.cluster.addLayers(ms)}
+  const fk=d.fit+'|'+pts.map(s=>s.id).join(',');const f=SMAP.focus&&M.k==='full'&&M.markers[SMAP.focus];
+  const zc=smapZoomCap(M);if(f){SMAP.focus=null;M.fit=fk;M.map.setView(f.getLatLng(),Math.max(M.map.getZoom(),Math.min(zc,15)),{animate:false});M.cluster.zoomToShowLayer(f,()=>f.openPopup());try{M.el.parentNode.scrollIntoView({block:'nearest'})}catch(e){}return}
+  if(fk!==M.fit){M.fit=fk;if(!pts.length)M.map.setView([13.2,101],5);else if(pts.length===1)M.map.setView([+pts[0].lat,+pts[0].lng],Math.min(zc,13));else M.map.fitBounds(L.latLngBounds(pts.map(s=>[+s.lat,+s.lng])),{padding:[36,36],maxZoom:Math.min(zc,13)})}}
+const smapZoomCap=M=>M.baseKey&&M.baseKey.startsWith('street')?18:10;
+function smapPopup(id){const s=R('sites',id);if(!s)return '<div class="sm mut">This site no longer exists.</div>';const rk=siteRiskMap()[id];const g=gmaps(s);
+  const n=D.systems.filter(a=>a.site===id).length,pr=D.processes.filter(p=>arr(p.sites).includes(id)).length,inc=D.incidents.filter(i=>arr(i.sites).includes(id)&&!['Closed','Resolved','Cancelled'].includes(i.status)).length;
+  const lease=s.leaseEnd&&dDiff(s.leaseEnd,today())<=180;
+  return `<div class="smp"><div class="smp-t">${s.ref?`<span class="ref">${esc(s.ref)}</span> `:''}${esc(s.name)}</div><div class="xs mut">${esc([s.stype,s.province,s.country&&s.country!=='Thailand'?s.country:''].filter(Boolean).join(' · '))}</div>
+  <div class="smp-p">${pill(s.status)}${s.criticality?' '+sevPill(s.criticality):''}${rk&&rk.sc?' <span class="xs mut">IS risk</span> '+isPill(rk.sc):''}</div>
+  <div class="xs">${n} asset${n===1?'':'s'} · ${pr} business process${pr===1?'':'es'}${s.people?' · '+esc(s.people)+' people':''}</div>
+  ${inc||lease||drillDue(s)?`<div class="xs smp-w">${[inc?`<span class="red">${inc} open incident${inc===1?'':'s'}</span>`:'',lease?`<span class="amb">Lease ends ${esc(fmtD(s.leaseEnd))}</span>`:'',drillDue(s)?'<span class="amb">Fire drill overdue</span>':''].filter(Boolean).join(' · ')}</div>`:''}
+  <div class="smp-a">${btn('Open site record',`openRec('sites',${js(id)})`,{cls:'sm p'})}${g?`<a href="${esc(g)}" target="_blank" rel="noopener">Google Maps</a>`:''}</div></div>`}
+function smapLegend(sites,mode){const ctx={risk:siteRiskMap()};const m=SMAP_MODES[mode]||SMAP_MODES.crit;const pts=sites.filter(smapHas);const cnt={};pts.forEach(s=>{const c=smapCls(mode,s,ctx);cnt[c.i]=(cnt[c.i]||0)+1});const P=smapPal();
+  return `<div class="smap-lg">${m.k.map((x,i)=>cnt[i]?`<span><i style="background:${P[x[1]]}"></i>${esc(x[2]||x[0])} <b>${cnt[i]}</b></span>`:'').join('')}${mode!=='status'&&pts.some(s=>s.status!=='Active')?'<span><i class="dim"></i>Faded pin: not active</span>':''}</div>`}
+function smapBaseNote(){return SMAP.noTiles?'<div class="xs mut">Street map tiles cannot load in this view, so the outline map is shown. The published site loads street maps; use Google Maps on any site for street detail.</div>':''}
+function smapShow(id){const s=R('sites',id);if(!s)return;const u=ui('fac-map');u._ichip=1;if(s.status==='Closed')u.chip='all';else if(u.chip==='act'&&s.status!=='Active')u.chip='open';if(u.t&&u.t!==s.stype)u.t='';if(u.c&&u.c!==s.criticality)u.c='';u.q='';SMAP.focus=id;closeDrawer();go('fac-map')}
+function vSiteMap(){const id='fac-map';const u=ui(id);if(!SMAP_MODES[u.mode]||(SMAP_MODES[u.mode].ok&&!SMAP_MODES[u.mode].ok()))u.mode='crit';
+  const cf=chipFilter(id,D.sites,[['open','In use and planned',s=>s.status!=='Closed'],['act','Active',s=>s.status==='Active'],['all','All, incl. closed',()=>true]]);
+  let rows=cf.rows;if(u.t)rows=rows.filter(s=>s.stype===u.t);if(u.c)rows=rows.filter(s=>s.criticality===u.c);
+  if(u.q){const q=u.q.toLowerCase();rows=rows.filter(s=>[s.ref,s.name,s.stype,s.province,s.address,s.country].join(' ').toLowerCase().includes(q))}
+  const pts=rows.filter(smapHas),nol=rows.filter(s=>!smapHas(s));
+  SMAP.data.full={sites:rows,mode:u.mode,fit:JSON.stringify([u.chip,u.t,u.c,u.q])};
+  const seg=(cur,opts)=>`<span class="smap-seg">${opts.map(([v,l,on,dis,t])=>`<button class="${v===cur?'on':''}" ${dis?'disabled':''} ${t?`title="${esc(t)}"`:''} onclick="${attr(on)}">${esc(l)}</button>`).join('')}</span>`;
+  const acts=`<span class="xs mut">Colour by</span>${seg(u.mode,smapModes().map(([k,m])=>[k,m.l,`ui('fac-map').mode='${k}';render()`]))}${seg(SMAP.noTiles?'outline':SMAP.pref,[['street','Street',"smapSetBase('street')",SMAP.noTiles,SMAP.noTiles?'Street map tiles cannot load in this view':''],['outline','Outline',"smapSetBase('outline')"]])}`;
+  return `<div class="bar">${searchBox(id,'Search sites')}${selFilter(id,'t','All types',SITE_TYPES)}${selFilter(id,'c','Any criticality',CRIT)}</div>${cf.html}`+
+    `<div class="card"><div class="hd"><h3>${pts.length} site${pts.length===1?'':'s'} on the map</h3><div class="smap-acts">${acts}</div></div><div class="bd">${smapSlot('full','clamp(380px,62vh,720px)')}${smapLegend(rows,u.mode)}${smapBaseNote()}${nol.length?`<div class="xs mut" style="margin-top:4px">${nol.length} site${nol.length===1?' has':'s have'} no map location: ${nol.slice(0,6).map(s=>refLink('sites',s.id)).join(', ')}${nol.length>6?' and more':''}.</div>`:''}</div></div>`+
+    card('Sites with a location',list('fac-map-l',pts,[['Site',r=>refLink('sites',r.id)],['Type',r=>esc(r.stype||'')],['Province',r=>esc(r.province||'')],['Coordinates',r=>`<span class="mono">${esc(r.lat)}, ${esc(r.lng)}</span>`],['Criticality',r=>sevPill(r.criticality)],['Status',r=>pill(r.status)],['Assets',r=>String(D.systems.filter(a=>a.site===r.id).length),{n:1}],['',r=>`<a href="javascript:void 0" onclick="event.stopPropagation();smapShow(${js(r.id)})">Show</a>`]],{onRow:r=>`smapShow(${js(r.id)})`}),{flush:1})}
 
 /* ===================== Data Privacy (ropa) ===================== */
 const BASES=['Consent','Contract','Legal obligation','Legitimate interest','Vital interest','Public task','Archives / research / statistics'];
