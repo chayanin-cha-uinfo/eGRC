@@ -34,7 +34,7 @@ create table if not exists public.egrc_locks (
 
 -- Stamp who changed a record and when (cannot be faked from the browser).
 create or replace function public.egrc_stamp() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   new.updated_at := now();
   new.updated_by := auth.uid();
@@ -111,7 +111,7 @@ grant execute on function public.egrc_whoami(), public.egrc_acquire(text, text, 
 
 -- Paths only platform admins may change.
 create or replace function public.egrc_admin_path(p text, i text) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select p = 'members'
       or (p = 'config' and i in ('org', 'roles', 'integrations', 'security', 'accessreview'));
 $$;
@@ -170,5 +170,11 @@ create policy egrc_files_write on storage.objects for insert to authenticated
   with check (bucket_id = 'egrc-files' and public.egrc_is_active());
 create policy egrc_files_delete on storage.objects for delete to authenticated
   using (bucket_id = 'egrc-files' and public.egrc_is_active());
+
+-- ---------- 6. Function access: signed-in users only ----------
+revoke execute on function public.egrc_is_owner(), public.egrc_is_active(), public.egrc_is_admin(),
+  public.egrc_can_write(text, text), public.egrc_admin_path(text, text) from anon, public;
+grant execute on function public.egrc_is_owner(), public.egrc_is_active(), public.egrc_is_admin(),
+  public.egrc_can_write(text, text), public.egrc_admin_path(text, text) to authenticated;
 
 -- Done. Check: select * from public.egrc_owner;  (empty until the first sign-in)
