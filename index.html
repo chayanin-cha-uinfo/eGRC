@@ -240,6 +240,7 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
 .smap-lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px;color:var(--mut)}
 .smap-lg span{display:inline-flex;align-items:center;gap:5px}.smap-lg b{color:var(--ink);font-weight:600}
 .smap-lg i{width:10px;height:10px;border-radius:50%;display:inline-block}.smap-lg i.dim{background:var(--faint);opacity:.45}
+.smap .smap-dark{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.6)}
 </style>
 <div id="app">
   <aside id="side"><div class="brand"><div class="seal">GRC</div><div><b>eGRC Platform</b><small id="orgname">Governance · Risk · Compliance</small></div></div><nav id="nav"></nav><div class="foot" id="foot"></div></aside>
@@ -2008,8 +2009,7 @@ function smapApplyBase(M){const want=(SMAP.pref==='street'&&!SMAP.noTiles)?'stre
   ['tile','vec','lbl'].forEach(x=>{if(M[x]){M.map.removeLayer(M[x]);M[x]=null}});
   M.el.style.background=dark?'#0f1b20':'#d9e6ec';
   smapBasemap().then(b=>{if(!b||M.baseKey!==key)return;const v=smapVector(b,dark,want==='outline');M.vec=v.base;v.base.addTo(M.map);if(v.lbl){M.lbl=v.lbl;M.lblItems=v.items;v.lbl.addTo(M.map);smapLabels(M)}});
-  if(want==='street'){const url=`https://{s}.basemaps.cartocdn.com/${dark?'dark_all':'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`;
-    const t=L.tileLayer(url,{subdomains:'abcd',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'});
+  if(want==='street'){const t=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark?'smap-dark':'',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'});
     let ok=false;t.on('tileload',()=>{ok=true;SMAP.tilesOk=true});
     t.on('tileerror',()=>{if(ok||SMAP.tilesOk||SMAP.noTiles)return;SMAP.noTiles=true;Object.values(SMAP.maps).forEach(smapApplyBase);dirty()});
     M.tile=t;t.addTo(M.map)}}
