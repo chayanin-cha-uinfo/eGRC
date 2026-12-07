@@ -1,0 +1,352 @@
+/* eGRC Platform: Supabase bridge.
+ * Gives the app the same capabilities it had on claude.ai (db, user, downloads,
+ * assets) but backed by Supabase Auth, Postgres (table egrc_records), Realtime
+ * and Storage (bucket egrc-files). Loaded before the app; the app calls
+ * EGRC_START(boot) instead of boot().
+ */
+(function () {
+  'use strict';
+  const CFG = window.EGRC_CONFIG || {};
+  const TABLE = 'egrc_records';
+  const BUCKET = 'egrc-files';
+  const PAGE = 1000;
+  let sb = null;
+
+  /* ---------------- errors ---------------- */
+  function mapErr(e) {
+    if (!e) return { code: 'unknown', message: 'unknown error' };
+    const msg = e.message || String(e);
+    if (e.code === '42501' || /row-level security|permission denied/i.test(msg))
+      return { code: 'invalid_argument', message: msg };
+    if (e.code === '54000' || /too large|payload/i.test(msg)) return { code: 'invalid_argument', message: 'Record too large: ' + msg };
+    if (/JWT|expired|not signed in/i.test(msg)) return { code: 'revoked', message: msg };
+    if (e.status === 429 || /rate limit/i.test(msg)) return { code: 'resource_exhausted', message: msg };
+    return { code: e.code || 'unknown', message: msg };
+  }
+
+  /* ---------------- realtime hub ---------------- */
+  const listeners = new Map(); // path -> Set(listener)
+  let channel = null;
+  let everSubscribed = false;
+  function startRealtime() {
+    channel = sb.channel('egrc-records')
+      .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, (p) => {
+        const row = p.eventType === 'DELETE' ? p.old : p.new;
+        if (!row || !row.path) return;
+        const set = listeners.get(row.path);
+        if (set) set.forEach((l) => l.onEvent(p.eventType, row));
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          // after a dropped connection, reload everything once so nothing is missed
+          if (everSubscribed) listeners.forEach((set) => set.forEach((l) => l.reload()));
+          everSubscribed = true;
+        }
+      });
+  }
+
+  async function fetchRows(path, opts) {
+    const out = [];
+    const max = opts.limit || Infinity;
+    for (let from = 0; out.length < max; from += PAGE) {
+      const to = Math.min(from + PAGE, max) - 1;
+      let q = sb.from(TABLE).select('id,data').eq('path', path);
+      if (opts.order) q = q.order('data->>' + opts.order[0], { ascending: opts.order[1] !== 'desc' });
+      q = q.order('id', { ascending: true }).range(from, to);
+      const { data, error } = await q;
+      if (error) throw mapErr(error);
+      out.push(...data);
+      if (data.length < to - from + 1) break;
+    }
+    return out;
+  }
+
+  function snap(rows) {
+    return {
+      docs: rows.map((r) => ({ id: r.id, data: () => r.data || {} })),
+      size: rows.length,
+      metadata: { fromCache: false }
+    };
+  }
+
+  /* ---------------- Firestore-style db API used by the app ---------------- */
+  // A refused write was already shown on screen: reload that collection so the screen matches the database again.
+  const reloadPath = (path) => { const set = listeners.get(path); if (set) set.forEach((l) => l.reload()); };
+  function docRef(path, id) {
+    return {
+      id,
+      async set(body) {
+        const { error } = await sb.from(TABLE).upsert({ path, id, data: body }, { onConflict: 'path,id' });
+        if (error) { reloadPath(path); throw mapErr(error); }
+      },
+      async delete() {
+        const { data, error } = await sb.from(TABLE).delete().eq('path', path).eq('id', id).select('id');
+        if (error) { reloadPath(path); throw mapErr(error); }
+        if (!data || !data.length) { reloadPath(path); }
+      },
+      async acquire(o) {
+        const { data, error } = await sb.rpc('egrc_acquire', { p_path: path + '/' + id, p_holder: String((o && o.holder) || ''), p_ttl_ms: (o && o.ttlMs) || 15000 });
+        if (error) throw mapErr(error);
+        return { acquired: !!data };
+      }
+    };
+  }
+
+  function query(path, opts) {
+    return {
+      orderBy(field, dir) { return query(path, Object.assign({}, opts, { order: [field, dir || 'asc'] })); },
+      limit(n) { return query(path, Object.assign({}, opts, { limit: n })); },
+      doc(id) { return docRef(path, id); },
+      async get() { return snap(await fetchRows(path, opts)); },
+      onSnapshot(next, onErr) {
+        const map = new Map();
+        let loading = true, pending = [], timer = 0, closed = false;
+        const emit = () => {
+          timer = 0;
+          let rows = [...map.values()];
+          if (opts.order) {
+            const f = opts.order[0], d = opts.order[1] === 'desc' ? -1 : 1;
+            rows.sort((a, b) => { const x = (a.data || {})[f] ?? '', y = (b.data || {})[f] ?? ''; return x < y ? -d : x > y ? d : 0; });
+          }
+          if (opts.limit && rows.length > opts.limit) {
+            rows = rows.slice(0, opts.limit);
+            const keep = new Set(rows.map((r) => r.id));
+            [...map.keys()].forEach((k) => { if (!keep.has(k)) map.delete(k); });
+          }
+          try { next(snap(rows)); } catch (e) { console.error(e); }
+        };
+        const schedule = () => { if (!timer && !closed) timer = setTimeout(emit, 40); };
+        const apply = (type, row) => {
+          if (type === 'DELETE') map.delete(row.id); else map.set(row.id, { id: row.id, data: row.data });
+        };
+        const l = {
+          onEvent(type, row) { if (loading) pending.push([type, row]); else { apply(type, row); schedule(); } },
+          reload() { load(); }
+        };
+        const load = async () => {
+          loading = true; pending = [];
+          try {
+            const rows = await fetchRows(path, opts);
+            map.clear(); rows.forEach((r) => map.set(r.id, r));
+            pending.forEach(([t, r]) => apply(t, r));
+            loading = false; pending = [];
+            emit();
+          } catch (e) { loading = false; if (onErr) onErr(e); }
+        };
+        if (!listeners.has(path)) listeners.set(path, new Set());
+        listeners.get(path).add(l);
+        load();
+        return () => { closed = true; const s = listeners.get(path); if (s) s.delete(l); };
+      }
+    };
+  }
+
+  const db = {
+    collection(path) { return query(path, {}); },
+    doc(full) { const i = full.lastIndexOf('/'); return docRef(full.slice(0, i), full.slice(i + 1)); }
+  };
+
+  /* ---------------- user ---------------- */
+  let WHO = null, SESSION_USER = null;
+  const user = {
+    async me() {
+      const u = SESSION_USER || {};
+      const md = u.user_metadata || {};
+      return { id: u.id, name: md.full_name || md.name || (u.email || '').split('@')[0], email: u.email || '', isOwner: !!(WHO && WHO.isOwner) };
+    },
+    async can() { return true; },
+    async canEdit() { const r = await sb.rpc('egrc_whoami'); return !!(r.data && r.data.isAdmin); }
+  };
+
+  /* ---------------- downloads ---------------- */
+  const downloads = {
+    async save(o) {
+      const blob = o.data instanceof Blob ? o.data : new Blob([o.data]);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = o.filename || 'download'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+  };
+
+  /* ---------------- assets (Supabase Storage) ---------------- */
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const assets = {
+    async upload(file) {
+      const id = uuid();
+      const { error } = await sb.storage.from(BUCKET).upload(id, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+      if (error) throw mapErr(error);
+      return { id, sizeBytes: file.size, contentType: file.type };
+    },
+    async delete(id) { const { error } = await sb.storage.from(BUCKET).remove([id]); if (error) throw mapErr(error); }
+  };
+  // attachment links in the app are "/_blob/<id>": open them through a short-lived signed URL
+  document.addEventListener('click', (ev) => {
+    const a = ev.target.closest && ev.target.closest('a[href^="/_blob/"]');
+    if (!a || !sb) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const id = a.getAttribute('href').slice('/_blob/'.length);
+    const w = window.open('', '_blank');
+    sb.storage.from(BUCKET).createSignedUrl(id, 300).then(({ data, error }) => {
+      if (error || !data) { if (w) w.close(); alertBox('Could not open the file: ' + ((error && error.message) || 'not found')); return; }
+      if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+    });
+  }, true);
+
+  /* ---------------- window.claude shim ---------------- */
+  function installShim() {
+    window.claude = {
+      async use(name) {
+        if (name === 'db') return db;
+        if (name === 'user') return user;
+        if (name === 'downloads') return downloads;
+        if (name === 'assets') return assets;
+        return null; // mcp (iApp) is not available outside claude.ai
+      }
+    };
+  }
+
+  /* ---------------- sign-in screen ---------------- */
+  const CSS = `#egrc-auth{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--bg,#eef1f0);font-family:var(--f-sans,system-ui,sans-serif);color:var(--ink,#16201d);padding:16px}
+#egrc-auth .box{width:100%;max-width:380px;background:var(--panel,#fff);border:1px solid var(--line,#d8dfdc);border-radius:10px;box-shadow:var(--shadow);padding:26px}
+#egrc-auth h1{font-size:19px;margin:0 0 4px}#egrc-auth p{margin:0 0 14px;color:var(--mut,#5b6863);font-size:13.5px;line-height:1.5}
+#egrc-auth label{display:block;font-size:12.5px;font-weight:600;margin:10px 0 4px}
+#egrc-auth input{width:100%;padding:9px 10px;border:1px solid var(--line,#d8dfdc);border-radius:6px;font:inherit;background:var(--panel2,#f7f9f8);color:inherit}
+#egrc-auth button.p{width:100%;margin-top:16px;padding:10px;border:0;border-radius:6px;background:var(--acc,#0b6e63);color:var(--acc-ink,#fff);font:inherit;font-weight:600;cursor:pointer}
+#egrc-auth button.p:disabled{opacity:.6;cursor:default}
+#egrc-auth .links{display:flex;justify-content:space-between;gap:8px;margin-top:14px;font-size:12.5px}
+#egrc-auth a{color:var(--acc,#0b6e63);cursor:pointer;text-decoration:none}#egrc-auth a:hover{text-decoration:underline}
+#egrc-auth .msg{margin-top:12px;font-size:13px;padding:8px 10px;border-radius:6px;display:none}
+#egrc-auth .msg.bad{display:block;background:var(--red-soft,#f7e1de);color:var(--red,#b4372b)}
+#egrc-auth .msg.ok{display:block;background:var(--grn-soft,#dcefe2);color:var(--grn,#2c7444)}
+#egrc-auth .seal{display:inline-block;font-weight:700;font-size:11px;letter-spacing:.08em;background:var(--acc,#0b6e63);color:var(--acc-ink,#fff);border-radius:5px;padding:4px 7px;margin-bottom:12px}`;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let root = null;
+  function screen(html) {
+    if (!root) {
+      const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+      root = document.createElement('div'); root.id = 'egrc-auth'; document.body.appendChild(root);
+    }
+    root.hidden = false;
+    root.innerHTML = `<div class="box"><div class="seal">GRC</div>${html}<div class="msg" id="ea-msg"></div></div>`;
+  }
+  function msg(t, kind) { const m = document.getElementById('ea-msg'); if (m) { m.className = 'msg ' + (kind || 'bad'); m.textContent = t; } }
+  function alertBox(t) { console.warn(t); try { if (window.toast) window.toast(t, 'bad'); } catch (e) { } }
+  const redirect = () => location.origin + location.pathname;
+  const val = (id) => (document.getElementById(id) || {}).value || '';
+  function wire(id, fn) {
+    const f = document.getElementById(id);
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const b = f.querySelector('button.p'); b.disabled = true;
+      try { await fn(); } catch (err) { msg((err && err.message) || String(err)); } finally { b.disabled = false; }
+    };
+  }
+  const title = () => esc(CFG.appName || 'eGRC Platform');
+
+  function showSignIn(note) {
+    screen(`<h1>Sign in</h1><p>${title()}. Use the email your platform admin knows you by.</p>
+      <form id="ea-f"><label>Email</label><input id="ea-e" type="email" autocomplete="username" required>
+      <label>Password</label><input id="ea-p" type="password" autocomplete="current-password" required>
+      <button class="p">Sign in</button></form>
+      <div class="links"><a id="ea-up">Create an account</a><a id="ea-fg">Forgot password?</a></div>
+      <div class="links"><a id="ea-ml">Email me a sign-in link instead</a></div>`);
+    if (note) msg(note, 'ok');
+    document.getElementById('ea-up').onclick = showSignUp;
+    document.getElementById('ea-fg').onclick = showForgot;
+    document.getElementById('ea-ml').onclick = showMagic;
+    wire('ea-f', async () => {
+      const { error } = await sb.auth.signInWithPassword({ email: val('ea-e').trim(), password: val('ea-p') });
+      if (error) throw error;
+    });
+  }
+  function showSignUp() {
+    screen(`<h1>Create an account</h1><p>After you confirm your email, open the platform and press <b>Request access</b>. A platform admin approves you.</p>
+      <form id="ea-f"><label>Your name</label><input id="ea-n" required>
+      <label>Work email</label><input id="ea-e" type="email" autocomplete="username" required>
+      <label>Password (at least 8 characters)</label><input id="ea-p" type="password" minlength="8" autocomplete="new-password" required>
+      <button class="p">Create account</button></form>
+      <div class="links"><a id="ea-bk">Back to sign in</a></div>`);
+    document.getElementById('ea-bk').onclick = () => showSignIn();
+    wire('ea-f', async () => {
+      const { data, error } = await sb.auth.signUp({ email: val('ea-e').trim(), password: val('ea-p'), options: { data: { full_name: val('ea-n').trim() }, emailRedirectTo: redirect() } });
+      if (error) throw error;
+      if (!data.session) showSignIn('Check your inbox and click the confirmation link, then sign in here.');
+    });
+  }
+  function showForgot() {
+    screen(`<h1>Reset password</h1><p>We will email you a link to set a new password.</p>
+      <form id="ea-f"><label>Email</label><input id="ea-e" type="email" required><button class="p">Send reset link</button></form>
+      <div class="links"><a id="ea-bk">Back to sign in</a></div>`);
+    document.getElementById('ea-bk').onclick = () => showSignIn();
+    wire('ea-f', async () => {
+      const { error } = await sb.auth.resetPasswordForEmail(val('ea-e').trim(), { redirectTo: redirect() });
+      if (error) throw error; msg('If that email has an account, a reset link is on its way.', 'ok');
+    });
+  }
+  function showMagic() {
+    screen(`<h1>Email me a link</h1><p>For people who already have an account.</p>
+      <form id="ea-f"><label>Email</label><input id="ea-e" type="email" required><button class="p">Send sign-in link</button></form>
+      <div class="links"><a id="ea-bk">Back to sign in</a></div>`);
+    document.getElementById('ea-bk').onclick = () => showSignIn();
+    wire('ea-f', async () => {
+      const { error } = await sb.auth.signInWithOtp({ email: val('ea-e').trim(), options: { shouldCreateUser: false, emailRedirectTo: redirect() } });
+      if (error) throw error; msg('Check your inbox for the sign-in link.', 'ok');
+    });
+  }
+  function showNewPassword() {
+    screen(`<h1>Set a new password</h1><form id="ea-f"><label>New password (at least 8 characters)</label><input id="ea-p" type="password" minlength="8" autocomplete="new-password" required><button class="p">Save password</button></form>`);
+    wire('ea-f', async () => {
+      const { error } = await sb.auth.updateUser({ password: val('ea-p') });
+      if (error) throw error; location.replace(redirect());
+    });
+  }
+  function showSetup() {
+    screen(`<h1>Almost there</h1><p>This copy of the platform is not connected to a database yet. Open <code>config.js</code> and fill in the Supabase <b>Project URL</b> and <b>publishable (anon) key</b>, then reload.</p>`);
+  }
+
+  /* ---------------- start ---------------- */
+  window.egrcSignOut = async function () { try { await sb.auth.signOut(); } finally { location.replace(redirect()); } };
+
+  window.EGRC_START = async function (boot) {
+    if (!window.supabase || !window.supabase.createClient) { screen('<h1>Could not load</h1><p>The Supabase library did not load. Check your internet connection and reload.</p>'); return; }
+    if (!CFG.supabaseUrl || !CFG.supabaseKey) { showSetup(); return; }
+    if (/service_role|sb_secret_/.test(CFG.supabaseKey) || /"role":"service_role"/.test(safeJwt(CFG.supabaseKey))) {
+      screen('<h1>Wrong key</h1><p>config.js holds a secret / service_role key. Replace it with the publishable (anon) key and rotate the secret key in Supabase now.</p>'); return;
+    }
+    const recovery = /type=recovery/.test(location.hash);
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    window.egrcSupabase = sb;
+    let booted = false;
+    const go = async (session) => {
+      if (booted || !session) return;
+      booted = true;
+      SESSION_USER = session.user;
+      try {
+        const r = await sb.rpc('egrc_whoami');
+        if (r.error) throw r.error;
+        WHO = r.data;
+      } catch (e) {
+        booted = false;
+        screen(`<h1>Database not ready</h1><p>Signed in, but the database did not answer: ${esc(e.message || e)}. Check that <code>supabase/setup.sql</code> was run in the SQL Editor.</p><div class="links"><a onclick="egrcSignOut()">Sign out</a></div>`);
+        return;
+      }
+      if (root) root.hidden = true;
+      installShim();
+      startRealtime();
+      boot();
+    };
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') { showNewPassword(); return; }
+      if (event === 'SIGNED_OUT') { location.replace(redirect()); return; }
+      if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+        if (recovery) { showNewPassword(); return; }
+        setTimeout(() => go(session), 0); // never await Supabase calls inside this callback
+      }
+      if (session) SESSION_USER = session.user;
+    });
+    const { data } = await sb.auth.getSession();
+    if (recovery && data.session) showNewPassword();
+    else if (!data.session) showSignIn();
+  };
+  function safeJwt(k) { try { return atob(k.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return ''; } }
+})();

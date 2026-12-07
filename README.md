@@ -1,0 +1,87 @@
+# eGRC Platform (standalone)
+
+The eGRC Platform as a normal website: the pages are hosted on GitHub Pages, and sign-in, data and file attachments are in your own Supabase project. Your whole team signs in and shares one dataset.
+
+The claude.ai version keeps working on its own. Nothing here changes it.
+
+## What is in this folder
+
+| File | What it does |
+|---|---|
+| `index.html` | The platform (same modules as the claude.ai version). |
+| `config.js` | The only file you edit: your Supabase Project URL and publishable key. |
+| `supabase-bridge.js` | Connects the platform to Supabase: sign-in screen, database, live updates, files. |
+| `vendor/supabase-js-2.120.0.min.js` | The Supabase library, kept here so the site does not depend on a CDN. |
+| `supabase/setup.sql` | Creates the database table, access rules and file storage. Run it once. |
+| `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
+
+## Part 1. Create the Supabase project (about 5 minutes)
+
+1. Go to <https://supabase.com/dashboard> and sign in (GitHub sign-in is fine).
+2. Click **New project**.
+   - Name: `egrc-platform`
+   - Database password: press **Generate a password** and save it in your password manager.
+   - Region: **Southeast Asia (Singapore)**.
+   - Click **Create new project** and wait about a minute.
+3. In the left menu click **SQL Editor**, then **New query**.
+4. Open `supabase/setup.sql`, copy all of it, paste it into the editor and click **Run**. It should end with "Success. No rows returned".
+5. Get the two connection values: click **Connect** at the top of the page (or **Project Settings → API Keys**) and copy:
+   - the **Project URL**, like `https://abcdefghijkl.supabase.co`
+   - the **Publishable key**, starting with `sb_publishable_`. Older projects call it the **anon public** key, starting with `eyJ`.
+   - **Never** copy the **secret** or **service_role** key. The site refuses to start if one is put in `config.js`.
+
+## Part 2. Put the site on GitHub Pages (about 5 minutes)
+
+1. On GitHub click **+ → New repository**.
+   - Name: for example `egrc-platform`.
+   - Visibility: **Public**. (Pages on a private repo needs a paid GitHub plan. Public is safe here: the code holds no data, and the publishable key only works together with the database access rules.)
+   - Click **Create repository**.
+2. On the new repository page click **uploading an existing file**. Drag in everything from this folder, including the `vendor` and `supabase` folders and `.nojekyll`. Click **Commit changes**.
+   - On a Mac, press Cmd+Shift+. in Finder to see `.nojekyll`.
+3. In the repository click `config.js`, then the pencil icon. Paste the Project URL and publishable key between the quotes. Click **Commit changes**.
+4. Click **Settings → Pages**. Under **Build and deployment** pick **Deploy from a branch**, branch **main**, folder **/ (root)**, then **Save**.
+5. After about a minute the page shows the address, like `https://YOUR-NAME.github.io/egrc-platform/`.
+
+## Part 3. Tell Supabase the site address (1 minute)
+
+1. In Supabase go to **Authentication → URL Configuration**.
+2. **Site URL**: paste the GitHub Pages address from Part 2, step 5.
+3. **Redirect URLs**: click **Add URL** and paste the same address. Save.
+
+This makes the confirmation, password-reset and sign-in emails link back to your site.
+
+## Part 4. First sign-in
+
+1. Open the GitHub Pages address and click **Create an account**. Use your work email.
+2. Click the link in the confirmation email, then sign in.
+3. **The first person who signs in becomes the platform owner and admin.** Do this yourself before you share the link.
+4. Load your data:
+   - Fresh start: use the starter libraries in each module, as on claude.ai.
+   - Move your claude.ai data: in the claude.ai version open **Data & storage → Download full backup**. In the new site open **Data & storage → Restore** and pick that file. It can take a few minutes. Accounts are not copied: teammates create an account here and you approve them. Their old claude.ai entries show in Users & access; set those to Removed.
+
+## Adding teammates
+
+1. Send them the link. They click **Create an account**, confirm their email, sign in and press **Request access**.
+2. You approve them under **Users & access** and set their module roles.
+
+People who are not approved can sign in but see no data: the database itself refuses them, not only the screen.
+
+To stop anyone from creating an account, turn off **Allow new users to sign up** in **Authentication → Sign In / Providers**, and add people from **Authentication → Users → Add user → Send invitation** instead.
+
+## Good to know
+
+- **Email limit.** Supabase's built-in email sender only sends a few emails an hour and is meant for testing. Before you invite the whole team, add your own mail service under **Authentication → Emails → SMTP Settings** (for example Resend, SendGrid or Microsoft 365).
+- **Free plan pauses.** A free Supabase project pauses after about a week with no use, and has no automatic backups. Download a full backup monthly (Data & storage), or move to the Pro plan.
+- **iApp Thai law search** works only on claude.ai, because it runs through claude.ai connectors. Everything else works here. It can be added later through a Supabase Edge Function.
+- **Removing someone.** Set them to Removed in Users & access, and delete their user in **Authentication → Users**.
+- **Updating the platform.** Replace `index.html` in the repository with the new version. Leave `config.js` as it is.
+
+## Access rules (enforced by the database)
+
+| Who | Can read | Can write |
+|---|---|---|
+| Signed in, not approved | Only their own access request | Their own access request |
+| Active member | Everything | All module records, module settings, comments, links, attachments, the activity log (add only) |
+| Platform admin, and the owner | Everything | Also users, roles, organisation, integrations, security and access-review settings; can clear the activity log |
+
+Module roles (who can edit risks, ROPA and so on) are checked by the app, as on claude.ai.
