@@ -178,3 +178,17 @@ grant execute on function public.egrc_is_owner(), public.egrc_is_active(), publi
   public.egrc_can_write(text, text), public.egrc_admin_path(text, text) to authenticated;
 
 -- Done. Check: select * from public.egrc_owner;  (empty until the first sign-in)
+
+-- ---------- File storage integration (Google Drive / Nextcloud) ----------
+create table if not exists public.egrc_secrets (
+  name        text primary key,
+  value       text not null,          -- AES-GCM sealed by the function
+  updated_at  timestamptz not null default now()
+);
+alter table public.egrc_secrets enable row level security;
+revoke all on public.egrc_secrets from anon, authenticated;
+
+-- The function checks that a file is referenced by an attachment record
+-- before it opens or removes it; this keeps that lookup fast.
+create index if not exists egrc_records_attach_asset
+  on public.egrc_records ((data->>'assetId')) where path = 'attachments';

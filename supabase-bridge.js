@@ -180,13 +180,50 @@
     },
     async delete(id) { const { error } = await sb.storage.from(BUCKET).remove([id]); if (error) throw mapErr(error); }
   };
+  /* ---------------- Google Drive / Nextcloud (Edge Function egrc-files) ----------------
+   * The app's storage layer calls window.EGRC_FILES when an admin has chosen Drive or
+   * Nextcloud in Integrations. Ids start with "gd:" or "nc:". The function holds the
+   * credentials; the browser only sends the user's Supabase session. */
+  const FN = () => (CFG.supabaseUrl || '').replace(/\/+$/, '') + '/functions/v1/egrc-files';
+  async function fnCall(body, isForm) {
+    const { data } = await sb.auth.getSession();
+    const tok = data && data.session && data.session.access_token;
+    if (!tok) throw { code: 'revoked', message: 'Not signed in.' };
+    const r = await fetch(FN(), { method: 'POST', headers: Object.assign({ Authorization: 'Bearer ' + tok, apikey: CFG.supabaseKey }, isForm ? {} : { 'content-type': 'application/json' }), body: isForm ? body : JSON.stringify(body) });
+    if (!r.ok) { let m = 'File storage error ' + r.status; try { m = (await r.json()).error || m; } catch (e) {} if (r.status === 404 && /Requested function was not found/i.test(m)) m = 'The file storage server function is not deployed yet.'; throw { code: 'unknown', message: m }; }
+    return r;
+  }
+  window.EGRC_FILES = {
+    async upload(provider, file, o) { const fd = new FormData(); fd.append('provider', provider); fd.append('folder', (o && o.folder) || ''); fd.append('file', file, file.name); return (await fnCall(fd, true)).json(); },
+    async delete(id) { await fnCall({ action: 'delete', id }); },
+    async test(provider) { return (await fnCall({ action: 'test', provider })).json(); },
+    async setSecret(provider, value) { await fnCall({ action: 'set-secret', provider, value }); },
+    async connectGoogle() { const j = await (await fnCall({ action: 'google-start' })).json(); location.href = j.url; },
+    async open(id) { return (await fnCall({ action: 'download', id })).blob(); }
+  };
+  // back from the Google sign-in: say how it went, and record the connected account
+  (function () {
+    const q = new URLSearchParams(location.search); const m = q.get('files'); if (!m) return;
+    history.replaceState(null, '', location.pathname + location.hash);
+    const t = setInterval(() => { if (typeof window.toast !== 'function' || typeof window.fsTest !== 'function' || !document.querySelector('#view')) return; clearInterval(t);
+      if (m === 'connected') { toast('Google Drive connected. Checking the folder…'); setTimeout(() => window.fsTest(), 800); } else toast(m, 'bad'); }, 500);
+    setTimeout(() => clearInterval(t), 60000);
+  })();
+
   // attachment links in the app are "/_blob/<id>": open them through a short-lived signed URL
+  // (Supabase Storage) or through the egrc-files function (Drive "gd:" / Nextcloud "nc:")
   document.addEventListener('click', (ev) => {
     const a = ev.target.closest && ev.target.closest('a[href^="/_blob/"]');
     if (!a || !sb) return;
     ev.preventDefault(); ev.stopPropagation();
     const id = a.getAttribute('href').slice('/_blob/'.length);
     const w = window.open('', '_blank');
+    if (/^(gd|nc):/.test(id)) {
+      window.EGRC_FILES.open(id).then((blob) => {
+        const u = URL.createObjectURL(blob); if (w) w.location = u; else location.href = u; setTimeout(() => URL.revokeObjectURL(u), 120000);
+      }).catch((e) => { if (w) w.close(); alertBox('Could not open the file: ' + ((e && e.message) || 'not found')); });
+      return;
+    }
     sb.storage.from(BUCKET).createSignedUrl(id, 300).then(({ data, error }) => {
       if (error || !data) { if (w) w.close(); alertBox('Could not open the file: ' + ((error && error.message) || 'not found')); return; }
       if (w) w.location = data.signedUrl; else location.href = data.signedUrl;

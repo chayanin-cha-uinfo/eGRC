@@ -86,3 +86,9 @@ To stop anyone from creating an account, turn off **Allow new users to sign up**
 | Platform admin, and the owner | Everything | Also users, roles, organisation, integrations, security and access-review settings; can clear the activity log |
 
 Module roles (who can edit risks, ROPA and so on) are checked by the app, as on claude.ai.
+
+## File storage (Supabase, Google Drive or Nextcloud)
+
+Admins choose where new uploads go in **Administration → Integrations → File storage**. Supabase Storage is the default. Google Drive and Nextcloud go through the Edge Function `supabase/functions/egrc-files` (deployed with JWT verification off; it checks the session itself), which keeps credentials encrypted in `public.egrc_secrets` (SQL in `supabase/file-storage.sql`, also in `setup.sql`). Existing files stay where they were saved.
+
+Function secrets: `EGRC_SECRET_KEY` (32+ random characters), `EGRC_APP_URL` (this site's URL), and for Drive `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` from a Google OAuth client of type *Web application* with redirect URI `https://<project>.supabase.co/functions/v1/egrc-files?action=google-callback` and the Drive API enabled. For Nextcloud, create an app password for a service account and enter it with *Set app password*.
