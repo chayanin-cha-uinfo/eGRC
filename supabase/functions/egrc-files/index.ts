@@ -1,4 +1,5 @@
-// eGRC Platform: file storage proxy (Supabase Edge Function "egrc-files").
+// eGRC Platform: file storage proxy and admin helper (Supabase Edge Function "egrc-files").
+// Also sends user invitations for platform admins (action "invite"), since sign-up is invitation-only.
 //
 // Lets the platform store uploads in Google Drive or Nextcloud without any
 // credential reaching the browser. The browser sends the user's Supabase
@@ -32,7 +33,7 @@ const MAX = 20 * 1024 * 1024;
 const admin = createClient(SB_URL, SERVICE, { auth: { persistSession: false } });
 
 const CORS = {
-  'Access-Control-Allow-Origin': APP_URL ? new URL(APP_URL).origin : '*',
+  'Access-Control-Allow-Origin': APP_URL ? new URL(APP_URL).origin : 'https://chayanin-cha-uinfo.github.io',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Expose-Headers': 'content-disposition',
@@ -52,6 +53,7 @@ async function aesKey() {
 }
 async function seal(v: string) { const iv = crypto.getRandomValues(new Uint8Array(12)); const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(), te.encode(v))); return b64(iv) + '.' + b64(c); }
 async function open(v: string) { const [iv, c] = v.split('.'); return td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, await aesKey(), unb64(c))); }
+function sameStr(a: string, b: string) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 async function hmac(v: string) { const k = await crypto.subtle.importKey('raw', te.encode(KEY + ':state'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return b64(new Uint8Array(await crypto.subtle.sign('HMAC', k, te.encode(v)))).replace(/[+/=]/g, ''); }
 
 async function getSecret(name: string) { const { data } = await admin.from('egrc_secrets').select('value').eq('name', name).maybeSingle(); return data ? await open(data.value) : null; }
@@ -72,6 +74,11 @@ type Store = { provider?: string; byModule?: boolean; gdrive?: { folderId?: stri
 async function setting(): Promise<Store> {
   const { data } = await admin.from('egrc_records').select('data').eq('path', 'config').eq('id', 'integrations').maybeSingle();
   return (data?.data?.storage || {}) as Store;
+}
+// Only files uploaded through this function can be opened or removed through it.
+async function registered(id: string) {
+  const { data } = await admin.from('egrc_files').select('id,uploaded_by').eq('id', id).maybeSingle();
+  return data as { id: string; uploaded_by: string | null } | null;
 }
 // a file may be read or removed only if a platform record refers to it
 async function referenced(id: string) {
@@ -135,7 +142,7 @@ async function ncUpload(s: Store, file: File, folder: string) {
   await ncFetch(c, rel, { method: 'PUT', headers: { 'content-type': file.type || 'application/octet-stream' }, body: file.stream() });
   return { id: 'nc:' + rel, sizeBytes: file.size, contentType: file.type };
 }
-const ncPath = (id: string) => { const p = id.slice(3); if (!id.startsWith('nc:/') || p.includes('..')) fail(400, 'Bad file id.'); return p; };
+const ncPath = (id: string, root: string) => { const p = id.slice(3); if (!id.startsWith('nc:/') || p.includes('..') || !p.startsWith(root + '/')) fail(400, 'Bad file id.'); return p; };
 
 /* ---------- actions ---------- */
 async function handle(req: Request): Promise<Response> {
@@ -146,7 +153,7 @@ async function handle(req: Request): Promise<Response> {
   if (req.method === 'GET' && url.searchParams.get('action') === 'google-callback') {
     const back = (msg: string) => Response.redirect((APP_URL || '/') + '?files=' + encodeURIComponent(msg) + '#adm-integrations', 302);
     const [uid, ts, sig] = (url.searchParams.get('state') || '').split('.');
-    if (!uid || !ts || sig !== await hmac(uid + '.' + ts) || Date.now() - +ts > 10 * 60 * 1000) return back('Google sign-in expired. Try again.');
+    if (!uid || !ts || !sameStr(sig, await hmac(uid + '.' + ts)) || Date.now() - +ts > 10 * 60 * 1000) return back('Google sign-in expired. Try again.');
     if (url.searchParams.get('error')) return back('Google sign-in was cancelled.');
     const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code: url.searchParams.get('code') || '', client_id: G_ID, client_secret: G_SECRET, redirect_uri: SELF + '?action=google-callback', grant_type: 'authorization_code' }) });
     const j = await r.json(); if (!r.ok || !j.refresh_token) return back('Google did not return a sign-in. Try again.');
@@ -158,35 +165,40 @@ async function handle(req: Request): Promise<Response> {
 
   const ct = req.headers.get('content-type') || '';
   if (ct.startsWith('multipart/form-data')) { // upload
-    await caller(req);
+    const me = await caller(req);
     const fd = await req.formData(); const file = fd.get('file'); const provider = String(fd.get('provider') || '');
     if (!(file instanceof File)) fail(400, 'No file.'); const f = file as File;
     if (f.size > MAX) fail(413, 'Files can be up to 20 MB.');
     const s = await setting(); if (s.provider !== provider) fail(409, 'The storage setting changed. Reload the page and try again.');
     const folder = String(fd.get('folder') || '');
-    return json(provider === 'gdrive' ? await gUpload(s, f, folder) : provider === 'nextcloud' ? await ncUpload(s, f, folder) : fail(400, 'Unknown provider.'));
+    const up = provider === 'gdrive' ? await gUpload(s, f, folder) : provider === 'nextcloud' ? await ncUpload(s, f, folder) : fail(400, 'Unknown provider.');
+    const { error } = await admin.from('egrc_files').insert({ id: (up as { id: string }).id, uploaded_by: me.id }); if (error) fail(500, error.message);
+    return json(up);
   }
 
   const body = await req.json().catch(() => ({}));
   const act = body.action as string, id = String(body.id || '');
+  const me = await caller(req, ['test', 'set-secret', 'google-start', 'invite'].includes(act)); // signed-in, active (and admin where needed) before anything else
   const s = await setting();
   switch (act) {
     case 'download': {
-      await caller(req); if (!await referenced(id)) fail(404, 'File not found.');
+      if (!await registered(id) || !await referenced(id)) fail(404, 'File not found.');
       let r: Response;
       if (id.startsWith('gd:')) r = await gFetch(await gToken(), `${GD}/files/${gId(id)}?alt=media&supportsAllDrives=true`);
-      else if (id.startsWith('nc:')) r = await ncFetch(await nc(s), ncPath(id));
+      else if (id.startsWith('nc:')) { const c = await nc(s); r = await ncFetch(c, ncPath(id, c.root)); }
       else fail(400, 'Bad file id.');
       return new Response(r!.body, { headers: { ...CORS, 'content-type': r!.headers.get('content-type') || 'application/octet-stream' } });
     }
     case 'delete': { // the app removes the attachment record first; only unreferenced files are removed
-      await caller(req); if (await referenced(id)) return json({ ok: true, kept: true });
+      const reg = await registered(id); if (!reg) fail(404, 'File not found.');
+      if (reg!.uploaded_by !== me.id && !me.isAdmin) fail(403, 'Only the person who uploaded a file, or a platform admin, can remove it.');
+      if (await referenced(id)) return json({ ok: true, kept: true });
       if (id.startsWith('gd:')) await gFetch(await gToken(), `${GD}/files/${gId(id)}?supportsAllDrives=true`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
-      else if (id.startsWith('nc:')) await ncFetch(await nc(s), ncPath(id), { method: 'DELETE' }, [404]);
+      else if (id.startsWith('nc:')) { const c = await nc(s); await ncFetch(c, ncPath(id, c.root), { method: 'DELETE' }, [404]); }
+      await admin.from('egrc_files').delete().eq('id', id);
       return json({ ok: true });
     }
     case 'test': {
-      await caller(req, true);
       if (body.provider === 'gdrive') {
         const tok = await gToken(); const f = await (await gFetch(tok, `${GD}/files/${s.gdrive?.folderId}?fields=name,capabilities(canAddChildren)&supportsAllDrives=true`)).json();
         if (!f.capabilities?.canAddChildren) fail(403, 'The connected Google account cannot add files to that folder.');
@@ -196,16 +208,26 @@ async function handle(req: Request): Promise<Response> {
       fail(400, 'Unknown provider.');
     }
     case 'set-secret': {
-      await caller(req, true);
       if (body.provider !== 'nextcloud' || typeof body.value !== 'string' || !body.value || body.value.length > 200) fail(400, 'Enter the app password.');
       await putSecret('nextcloud_app_password', body.value); return json({ ok: true });
     }
     case 'google-start': {
-      const me = await caller(req, true); if (!G_ID || !G_SECRET) fail(500, 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not set on the function.');
+      if (!G_ID || !G_SECRET) fail(500, 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not set on the function.');
       const st = (me.id || 'admin') + '.' + Date.now(); const state = st + '.' + await hmac(st);
       const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       Object.entries({ client_id: G_ID, redirect_uri: SELF + '?action=google-callback', response_type: 'code', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', scope: 'https://www.googleapis.com/auth/drive openid email', state }).forEach(([k, v]) => u.searchParams.set(k, v));
       return json({ url: u.toString() });
+    }
+    case 'invite': {
+      const email = String(body.email || '').trim().toLowerCase(), name = String(body.name || '').trim().slice(0, 120);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !name) fail(400, 'Enter a name and a valid email.');
+      const back = APP_URL || String(body.redirect || '');
+      const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: name }, redirectTo: back || undefined });
+      if (error) fail(400, /already/i.test(error.message) ? 'That email already has an account.' : error.message);
+      const uid = data.user!.id;
+      const { error: e2 } = await admin.from('egrc_records').upsert({ path: 'members', id: uid, data: { name, email, platformRole: 'member', status: 'active', modules: {}, invitedBy: me.id, invitedAt: new Date().toISOString() } });
+      if (e2) fail(500, e2.message);
+      return json({ id: uid });
     }
   }
   return fail(400, 'Unknown action.');

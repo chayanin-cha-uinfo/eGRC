@@ -178,7 +178,17 @@
       if (error) throw mapErr(error);
       return { id, sizeBytes: file.size, contentType: file.type };
     },
-    async delete(id) { const { error } = await sb.storage.from(BUCKET).remove([id]); if (error) throw mapErr(error); }
+    async delete(id) { const { error } = await sb.storage.from(BUCKET).remove([id]); if (error) throw mapErr(error); },
+    async list() {
+      let files = 0, bytes = 0;
+      for (let off = 0; ; off += 1000) {
+        const { data, error } = await sb.storage.from(BUCKET).list('', { limit: 1000, offset: off });
+        if (error) throw mapErr(error);
+        for (const f of data) { if (f.id) { files++; bytes += (f.metadata && f.metadata.size) || 0; } }
+        if (data.length < 1000) break;
+      }
+      return { usage: { files, bytes, maxBytes: 1024 * 1048576 } };
+    }
   };
   /* ---------------- Google Drive / Nextcloud (Edge Function egrc-files) ----------------
    * The app's storage layer calls window.EGRC_FILES when an admin has chosen Drive or
@@ -193,6 +203,9 @@
     if (!r.ok) { let m = 'File storage error ' + r.status; try { m = (await r.json()).error || m; } catch (e) {} if (r.status === 404 && /Requested function was not found/i.test(m)) m = 'The file storage server function is not deployed yet.'; throw { code: 'unknown', message: m }; }
     return r;
   }
+  window.EGRC_ADMIN = {
+    async invite(email, name) { return (await fnCall({ action: 'invite', email, name, redirect: redirect() })).json(); }
+  };
   window.EGRC_FILES = {
     async upload(provider, file, o) { const fd = new FormData(); fd.append('provider', provider); fd.append('folder', (o && o.folder) || ''); fd.append('file', file, file.name); return (await fnCall(fd, true)).json(); },
     async delete(id) { await fnCall({ action: 'delete', id }); },
@@ -285,29 +298,14 @@
       <form id="ea-f"><label>Email</label><input id="ea-e" type="email" autocomplete="username" required>
       <label>Password</label><input id="ea-p" type="password" autocomplete="current-password" required>
       <button class="p">Sign in</button></form>
-      <div class="links"><a id="ea-up">Create an account</a><a id="ea-fg">Forgot password?</a></div>
+      <div class="links"><span>Access is by invitation.</span><a id="ea-fg">Forgot password?</a></div>
       <div class="links"><a id="ea-ml">Email me a sign-in link instead</a></div>`);
     if (note) msg(note, 'ok');
-    document.getElementById('ea-up').onclick = showSignUp;
     document.getElementById('ea-fg').onclick = showForgot;
     document.getElementById('ea-ml').onclick = showMagic;
     wire('ea-f', async () => {
       const { error } = await sb.auth.signInWithPassword({ email: val('ea-e').trim(), password: val('ea-p') });
       if (error) throw error;
-    });
-  }
-  function showSignUp() {
-    screen(`<h1>Create an account</h1><p>After you confirm your email, open the platform and press <b>Request access</b>. A platform admin approves you.</p>
-      <form id="ea-f"><label>Your name</label><input id="ea-n" required>
-      <label>Work email</label><input id="ea-e" type="email" autocomplete="username" required>
-      <label>Password (at least 8 characters)</label><input id="ea-p" type="password" minlength="8" autocomplete="new-password" required>
-      <button class="p">Create account</button></form>
-      <div class="links"><a id="ea-bk">Back to sign in</a></div>`);
-    document.getElementById('ea-bk').onclick = () => showSignIn();
-    wire('ea-f', async () => {
-      const { data, error } = await sb.auth.signUp({ email: val('ea-e').trim(), password: val('ea-p'), options: { data: { full_name: val('ea-n').trim() }, emailRedirectTo: redirect() } });
-      if (error) throw error;
-      if (!data.session) showSignIn('Check your inbox and click the confirmation link, then sign in here.');
     });
   }
   function showForgot() {
@@ -337,6 +335,40 @@
       if (error) throw error; location.replace(redirect());
     });
   }
+  /* ---------------- multi-factor sign-in (authenticator app) ---------------- */
+  async function needMfa() {
+    const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error) throw error;
+    return data.currentLevel !== 'aal2';
+  }
+  async function showMfa(done) {
+    const { data, error } = await sb.auth.mfa.listFactors();
+    if (error) throw error;
+    const f = (data.totp || []).find((x) => x.status === 'verified');
+    if (f) {
+      screen(`<h1>Enter your code</h1><p>Open your authenticator app and enter the 6-digit code for ${title()}.</p>
+        <form id="ea-f"><label>Code</label><input id="ea-c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><button class="p">Verify</button></form>
+        <div class="links"><a onclick="egrcSignOut()">Sign out</a></div>`);
+      wire('ea-f', async () => {
+        const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: val('ea-c').trim() });
+        if (e) throw e; done();
+      });
+      return;
+    }
+    for (const old of (data.all || []).filter((x) => x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: old.id }).catch(() => {});
+    const en = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator ' + new Date().toISOString().slice(0, 10) });
+    if (en.error) throw en.error;
+    const qr = String(en.data.totp.qr_code || '');
+    screen(`<h1>Set up your authenticator</h1><p>The platform needs a second step at every sign-in. Scan this code with Microsoft Authenticator, Google Authenticator or a similar app, then enter the 6-digit code it shows.</p>
+      ${/^data:image\//.test(qr) ? `<img alt="QR code" src="${esc(qr)}" style="width:180px;height:180px;display:block;margin:0 auto 8px;background:#fff">` : ''}
+      <p style="font-size:12px;word-break:break-all">Or enter this key by hand: <b>${esc(en.data.totp.secret)}</b></p>
+      <form id="ea-f"><label>Code</label><input id="ea-c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><button class="p">Turn on and continue</button></form>
+      <div class="links"><a onclick="egrcSignOut()">Sign out</a></div>`);
+    wire('ea-f', async () => {
+      const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: en.data.id, code: val('ea-c').trim() });
+      if (e) throw e; done();
+    });
+  }
   function showSetup() {
     screen(`<h1>Almost there</h1><p>This copy of the platform is not connected to a database yet. Open <code>config.js</code> and fill in the Supabase <b>Project URL</b> and <b>publishable (anon) key</b>, then reload.</p>`);
   }
@@ -350,7 +382,7 @@
     if (/service_role|sb_secret_/.test(CFG.supabaseKey) || /"role":"service_role"/.test(safeJwt(CFG.supabaseKey))) {
       screen('<h1>Wrong key</h1><p>config.js holds a secret / service_role key. Replace it with the publishable (anon) key and rotate the secret key in Supabase now.</p>'); return;
     }
-    const recovery = /type=recovery/.test(location.hash);
+    const recovery = /type=(recovery|invite)/.test(location.hash);
     sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     window.egrcSupabase = sb;
     let booted = false;
@@ -359,6 +391,7 @@
       booted = true;
       SESSION_USER = session.user;
       try {
+        if (await needMfa()) { booted = false; await showMfa(async () => { const s2 = (await sb.auth.getSession()).data.session; go(s2); }); return; }
         const r = await sb.rpc('egrc_whoami');
         if (r.error) throw r.error;
         WHO = r.data;

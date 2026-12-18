@@ -1,6 +1,7 @@
 -- =====================================================================
 -- eGRC Platform: Supabase setup
 -- Paste all of this into Supabase → SQL Editor → New query → Run.
+-- After this file, run every file in supabase/migrations/ (oldest first).
 -- Safe to run again: it only creates what is missing and replaces policies.
 -- =====================================================================
 
