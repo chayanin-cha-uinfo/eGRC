@@ -63,8 +63,11 @@ language sql stable security definer set search_path = public as $$
          jsonb_each(case when jsonb_typeof(m.data->'eff') = 'object' then m.data->'eff' else '{}'::jsonb end) e(mod, perms),
          jsonb_array_elements_text(case when jsonb_typeof(e.perms) = 'array' then e.perms else '[]'::jsonb end) p(perm)
     where m.path = 'members' and m.id = auth.uid()::text and m.data->>'status' = 'active'
-      and (mods is null or mods ? e.mod)
-      and p.perm not in ('view', 'export', 'log', 'research'));
+      and p.perm not in ('view', 'export', 'log', 'research')
+      and (mods is null
+           or mods ? e.mod
+           -- "mod+" : another module that may also write here, with a working right in it
+           or (mods ? (e.mod || '+') and p.perm in ('create', 'edit', 'assess', 'conduct', 'map', 'treat', 'update'))));
 $$;
 
 -- Does the caller hold any role at all in one of these modules?

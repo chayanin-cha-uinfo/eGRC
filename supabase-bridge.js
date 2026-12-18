@@ -341,6 +341,16 @@
     if (error) throw error;
     return data.currentLevel !== 'aal2';
   }
+  // Some networks send consecutive requests from different addresses, which Supabase
+  // reports as an IP mismatch between challenge and verify: try again a few times.
+  async function mfaVerify(factorId, code) {
+    let r;
+    for (let i = 0; i < 4; i++) {
+      r = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+      if (!r.error || !/IP address/i.test(r.error.message || '')) return r;
+    }
+    return r;
+  }
   async function showMfa(done) {
     const { data, error } = await sb.auth.mfa.listFactors();
     if (error) throw error;
@@ -350,7 +360,7 @@
         <form id="ea-f"><label>Code</label><input id="ea-c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><button class="p">Verify</button></form>
         <div class="links"><a onclick="egrcSignOut()">Sign out</a></div>`);
       wire('ea-f', async () => {
-        const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: val('ea-c').trim() });
+        const { error: e } = await mfaVerify(f.id, val('ea-c').trim());
         if (e) throw e; done();
       });
       return;
@@ -365,7 +375,7 @@
       <form id="ea-f"><label>Code</label><input id="ea-c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><button class="p">Turn on and continue</button></form>
       <div class="links"><a onclick="egrcSignOut()">Sign out</a></div>`);
     wire('ea-f', async () => {
-      const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: en.data.id, code: val('ea-c').trim() });
+      const { error: e } = await mfaVerify(en.data.id, val('ea-c').trim());
       if (e) throw e; done();
     });
   }

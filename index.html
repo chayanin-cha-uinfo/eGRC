@@ -424,11 +424,12 @@ const ALLP={view:'View',create:'Create',edit:'Edit',delete:'Delete',export:'Expo
 
 /* ===================== server-side role catalogue (R1) ===================== */
 const WRITE_ALSO={findings:'any',links:'any',attachments:'any',acks:'active',comments:'active',evidence:['asr','rrv','std','pol'],controls:['con','std','lrc','ctm','pol'],laws:['con','ctm','pol','std','inc','rrv'],obligations:['con','ctm','pol','std','inc','rrv'],risks:['risk','ctl','ctm','tpm','cyb','fnd','bcm'],kris:['risk'],rscen:['risk'],isrows:['risk'],isscen:['risk'],agroups:['risk'],incidents:['ropa'],activities:['fac','ast'],parties:['inc','ctm','ropa','ast','fac','prc','cyb'],systems:['ropa','tpm','fac','prc','cyb'],processes:['ropa','tpm','ast','fac','cyb'],sites:['ropa','tpm','ast','prc','cyb'],qns:['inc','ctm'],srv:['inc','ctm'],tpa:['inc','ctm'],tpc:['inc','ctm'],docs:['bcm','pol'],dreqs:['bcm','pol'],dvers:['bcm','pol'],assessments:['lrc'],results:['lrc'],actions:['lrc'],units:['dcc'],staff:['dcc'],bia:['cyb'],bplans:['cyb'],crises:['cyb']};
+// A module listed with "+" may also write that collection, but only with a working right there (create, edit, assess, conduct, map, treat or update).
 const READ_ONLY_FOR={dsars:['ropa'],incidents:['inc','ropa']};
 const canonJ=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 function roleCatalog(){const riskMods=MORDER.filter(k=>k==='rsk'||MODS[k].parent==='rsk');const paths={config:{w:'any'}};
   for(const c of Object.values(C)){if(['config','members','presence','audit'].includes(c.key))continue;const a=WRITE_ALSO[c.key];let w;
-    if(a==='any'||a==='active')w=a;else if(!c.mod)w='any';else{let m=c.mod==='org'?[]:[c.mod];for(const x of arr(a))if(x==='risk')m=m.concat(riskMods);else m.push(x);if(['rsk','csrm'].includes(c.mod))m=m.concat(riskMods);w=uniq(m)}
+    if(a==='any'||a==='active')w=a;else if(!c.mod)w='any';else{let m=c.mod==='org'?[]:[c.mod];for(const x of arr(a))if(x==='risk')m=m.concat(riskMods);else m.push(x+'+');if(['rsk','csrm'].includes(c.mod))m=m.concat(riskMods);w=uniq(m)}
     paths[c.path]={w};if(READ_ONLY_FOR[c.key])paths[c.path].r=READ_ONLY_FOR[c.key]}
   return {v:1,paths}}
 function effPerms(m){const o={};for(const k of MORDER){if(!MODS[k].roles)continue;const p=permsOf(k,roleOf(k,m));if(p.length)o[k]=p}return o}
