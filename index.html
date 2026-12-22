@@ -180,6 +180,20 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
 .heat div{aspect-ratio:1.5;display:grid;place-items:center;border-radius:4px;font:500 12px var(--f-mono)}
 .heat .ax{color:var(--mut);font-family:var(--f-sans)}
 .h-l{background:var(--grn-soft);color:var(--grn)}.h-m{background:var(--amb-soft);color:var(--amb)}.h-h{background:color-mix(in srgb,var(--red) 22%,var(--panel));color:var(--red)}.h-c{background:var(--red);color:#fff}
+/* global search */
+.gsbtn{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);border-radius:7px;padding:5px 9px;cursor:pointer;font-size:12.5px;flex:none}.gsbtn:hover{border-color:var(--acc-line);color:var(--ink)}
+.gsbtn svg,.gsh svg{width:15px;height:15px;flex:none}.gsbtn kbd{font:500 10.5px var(--f-mono);border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--panel)}
+#gs{position:fixed;inset:0;z-index:45;display:none;justify-content:center;align-items:flex-start;background:rgba(8,16,18,.45);padding:max(8vh,calc(env(safe-area-inset-top,0px) + 12px)) 12px 12px}
+.gsb{background:var(--panel);border-radius:12px;width:min(720px,100%);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden}
+.gsh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.gsh input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:16px;padding:4px 0}
+#gsr{overflow:auto;padding:8px}#gsr .chips{padding:2px 6px 0;margin-bottom:6px}
+.gsi{display:flex;gap:9px;align-items:baseline;padding:7px 9px;border-radius:7px;cursor:pointer}.gsi:hover{background:var(--panel2)}.gsi.on{background:var(--acc-soft)}
+.gst{flex:1;min-width:0;overflow-wrap:anywhere}.gsn{display:block;font-size:12px;color:var(--mut)}#gsr mark{background:var(--amb-soft);color:inherit;border-radius:2px}
+/* My work: the same column widths in every group, so the groups line up */
+@media (min-width:861px){.workt table.t{table-layout:fixed}.workt th:nth-child(1){width:44%}.workt th:nth-child(4){width:150px}.workt th:nth-child(5){width:160px}}
+@media (max-width:860px){.workt :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4)){display:none}}
+.mailprev{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:auto;color-scheme:light}
+@media (max-width:860px){.gsbtn span,.gsbtn kbd{display:none}.gsbtn{padding:7px 9px}}
 /* toast */
 #toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 #toast div{background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px;box-shadow:var(--shadow);max-width:90vw}
@@ -265,7 +279,7 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
 <div id="app">
   <aside id="side"><div class="brand"><div class="seal">GRC</div><div><b>eGRC Platform</b><small id="orgname">Governance · Risk · Compliance</small></div><button class="navtog" id="navtog" onclick="toggleNavMin()" title="Collapse menu" aria-label="Collapse menu">«</button></div><nav id="nav"></nav><div class="foot" id="foot"></div></aside>
   <section id="main">
-    <header id="top"><button class="menu" onclick="document.body.classList.toggle('nav-open')" aria-label="Open menu">☰</button><div class="tt"><div class="crumb" id="crumb"></div><h1 id="title">Loading…</h1></div><div class="acts" id="acts"></div></header>
+    <header id="top"><button class="menu" onclick="document.body.classList.toggle('nav-open')" aria-label="Open menu">☰</button><div class="tt"><div class="crumb" id="crumb"></div><h1 id="title">Loading…</h1></div><button class="gsbtn" onclick="gsOpen()" aria-label="Search every register" title="Search (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21"/></svg><span>Search</span><kbd>Ctrl K</kbd></button><div class="acts" id="acts"></div></header>
     <div id="tabs"></div>
     <div id="view"><div class="empty"><b>Opening the platform</b>Connecting to the shared database…</div></div>
   </section>
@@ -273,6 +287,7 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
 <div id="scrim" onclick="closeDrawer();document.body.classList.remove('nav-open')"></div>
 <aside id="drawer" aria-label="Record"></aside>
 <div id="modal"></div>
+<div id="gs"></div>
 <div id="toast"></div>
 <script src="vendor/supabase-js-2.120.0.min.js"></script>
 <script src="config.js"></script>
@@ -374,9 +389,10 @@ const CFG=n=>IX.config[n]||{};
 
 /* ===================== data layer ===================== */
 let dirtyT=0;
-function reindex(k){const m={};for(const r of D[k])m[r.id]=r;IX[k]=m;if(HOOK.index[k])HOOK.index[k]()}
+const IDX_VER={};
+function reindex(k){IDX_VER[k]=(IDX_VER[k]||0)+1;WORK.c=null;const m={};for(const r of D[k])m[r.id]=r;IX[k]=m;if(HOOK.index[k])HOOK.index[k]()}
 const HOOK={index:{},beforeSave:{},afterSave:{},afterDelete:{}};
-function dirty(){ALERT_CACHE.t=0;if(dirtyT)return;dirtyT=requestAnimationFrame(()=>{dirtyT=0;render();renderDrawer(true)})}
+function dirty(){ALERT_CACHE.t=0;WORK.c=null;if(dirtyT)return;dirtyT=requestAnimationFrame(()=>{dirtyT=0;render();renderDrawer(true)})}
 function memSet(k,id,body){const r={...body,id};const i=D[k].findIndex(x=>x.id===id);if(i<0)D[k].push(r);else D[k][i]=r;reindex(k)}
 function memDel(k,id){D[k]=D[k].filter(x=>x.id!==id);reindex(k)}
 function subscribe(k){const c=C[k];if(!S.db){LOADED.add(k);return}
@@ -466,6 +482,7 @@ const ICONS={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',sca
  plug:'M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0zM12 17v5',list:'M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5',help:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5',
  org:'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',globe:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20',
  target:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 12h.01',cal:'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',cyber:'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5zM9 12l2 2 4-4'};
+ICONS.search='M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21';
 const icon=(n,c='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="${c}"><path d="${ICONS[n]||ICONS.list}"/></svg>`;
 
 /* ===================== small renderers ===================== */
@@ -536,6 +553,8 @@ function tabsHtml(base,views,cur){return views.map(([id,l])=>`<a class="${id===c
 function renderRoute(m,v){
   const gate=gateScreen();if(gate)return gate;
   if(m==='home'||!m){PAGE.title='Home';PAGE.crumb=CFG('org').name||'Platform';return vHome()}
+  if(m==='my')return vMyWork(v);
+  if(m==='rec')return vRecLink(v);
   if(m==='imp')return vImpPage(v);
   if(m==='md'){PAGE.crumb='Shared';PAGE.title='Master data';return vMaster(v)}
   if(m==='adm'){const a=ADMIN_VIEWS.find(x=>x[0]===v)||ADMIN_VIEWS[0];PAGE.crumb='Administration';PAGE.title=a[1];if(a[0]!=='help'&&!isAdmin()&&!(a[0]==='log'&&MORDER.some(x=>can(x,'log'))))return empty('Platform admins only','Ask a platform admin for access.');return (!S.mem&&!S.shareEditor&&['users','org','integrations','security'].includes(a[0])?banner('warn','<div class="grow">Changes on this page need platform admin rights.</div>'):'')+ADMIN_FN[a[0]]()}
@@ -545,7 +564,7 @@ function renderRoute(m,v){
   cur=cur||vs[0];PAGE.crumb=M.group+(M.sub?' · '+M.sub:'');PAGE.title=M.name+(vs.length>1&&cur[1]!=='Overview'?' · '+cur[1]:'');
   PAGE.tabs=vs.length>1?tabsHtml(m,vs,cur[4]?cur[4]:cur[0]):'';return cur[2]()}
 function navCount(id){const n=sum(ALERTS.filter(a=>a.mod===id&&can(a.mod,'view')),a=>alertItems(a).length);return n}
-function renderNav(m,v){const nav=$('#nav');const st=nav.scrollTop;let h=`<a class="ni ${m==='home'||!m?'on':''}" onclick="go('home')">${icon('home')}<span class="lbl">Home</span>${(()=>{const n=myAlerts().reduce((s,a)=>s+a.items.length,0);return n?'<span class="cnt">'+n+'</span>':''})()}</a>`;
+function renderNav(m,v){const nav=$('#nav');const st=nav.scrollTop;let h=`<a class="ni ${m==='home'||!m?'on':''}" onclick="go('home')">${icon('home')}<span class="lbl">Home</span>${(()=>{const n=myAlerts().reduce((s,a)=>s+a.items.length,0);return n?'<span class="cnt">'+n+'</span>':''})()}</a>${gateScreen()?'':`<a class="ni ${m==='my'?'on':''}" onclick="go('my')">${icon('check')}<span class="lbl">My work</span>${workCount()?'<span class="cnt">'+workCount()+'</span>':''}</a>`}`;
   for(const g of GROUPS){const ms=MORDER.filter(id=>MODS[id].group===g&&can(id,'view')&&!MODS[id].hidden);if(!ms.length)continue;h+=`<div class="grp">${esc(g)}</div>`;
     for(const id of ms){const M=MODS[id];if(M.parent)continue;const kids=ms.filter(k=>MODS[k].parent===id);const on=m===id||kids.includes(m);const n=navCount(id)+sum(kids,navCount);
       h+=`<a class="ni ${m===id?'on':''}" onclick="go(${js(id)})">${icon(M.icon)}<span class="lbl">${esc(M.name)}</span>${n?'<span class="cnt">'+n+'</span>':''}</a>`;
@@ -803,7 +822,7 @@ async function boot(){try{const t=localStorage.getItem('egrc-theme');if(t)docume
   Object.keys(C).forEach(subscribe);S.ready=true;syncServerRoles();
   if(S.db){S.loadTimer=setTimeout(()=>{S.slow=true;if(!LOADED.has('members'))toast('The database is slow to answer. Data may be incomplete until it connects.','bad');render()},10000)}
   const kick=()=>{ensureMember();if(LOADED.has('members')&&S.loadTimer){clearTimeout(S.loadTimer);S.loadTimer=null}};
-  setInterval(()=>{dirtyAlerts();if(/^#(inc|home|ropa)/.test(location.hash||'#home')&&!MODAL)render()},60000);
+  setInterval(()=>{dirtyAlerts();WORK.c=null;if(/^#(inc|home|ropa|my)/.test(location.hash||'#home')&&!MODAL)render()},60000);
   const origDirty=dirty;HOOK.onData=kick;render();if(S.mem)seedLocal&&seedLocal()}
 /* ===================== starter libraries ===================== */
 const LIB_REV=5,LIB_CHECKED='27 Nov 2026';
@@ -2961,6 +2980,7 @@ function vHome(){const org=CFG('org');const al=myAlerts();const sec=CFG('securit
   if(sec.mfaRule&&m&&!pres(S.me.id).mfaAt&&!S.ro)h+=banner('warn',`<div class="grow"><b>Confirm multi-factor authentication.</b> Your organisation asks every user to use a strong, unique password (Supabase MFA can be added later).</div>${btn('I confirm MFA is on','mfaConfirm()',{cls:'sm p'})}`);
   if(isAdmin()&&pendingReqs().length)h+=banner('info',`<div class="grow">${plural(pendingReqs().length,'person is','people are')} waiting for access.</div>${btn('Review requests',"go('adm-users')",{cls:'sm'})}`);
   if(isAdmin()&&!S.mem&&!CFG('org').setupDone)h+=setupCard();
+  h+=workHomeCard();
   const n=al.reduce((s,a)=>s+a.items.length,0);
   h+=card('Alerts for you'+(n?' · '+n:''),al.length?al.map(({a,items})=>`<details class="libcard" ${items.some(i=>i.cls==='red')||al.length<=3?'open':''}><summary><span style="flex:1"><b>${esc(a.label)}</b> <span class="xs mut">${esc(a.area)}</span></span><span class="pill ${items.some(i=>i.cls==='red'||isOverdue(i.due))?'red':'amb'}">${items.length}</span>${btn('Open',`event.preventDefault();go(${js(a.go)})`,{cls:'sm'})}</summary><div class="list1 sm">${items.slice(0,8).map(i=>`<div>${i.ref?'<span class="ref">'+esc(i.ref)+'</span>':''} ${i.open?`<a href="javascript:void 0" onclick="openRec(${js(i.open[0])},${js(i.open[1])})">${esc(i.title)}</a>`:esc(i.title)} ${i.due?dueTxt(i.due):''}</div>`).join('')}${items.length>8?`<div class="mut">and ${items.length-8} more</div>`:''}</div></details>`).join(''):'<div class="mut sm">Nothing needs your attention. Alerts routed to you in Organisation → Alerts appear here.</div>');
   for(const g of GROUPS){const ms=MORDER.filter(id=>MODS[id].group===g&&can(id,'view')&&!MODS[id].parent);if(!ms.length)continue;h+=`<div class="secttl">${esc(g)}</div><div class="mods">`;
@@ -3035,11 +3055,12 @@ ALERT('access_req',{label:'Access requests waiting',mod:'platform',area:'Platfor
 ALERT('access_review',{label:'Quarterly access review due',mod:'platform',area:'Platform',go:'adm-users',items:()=>{if(!isAdmin()||!D.members.length)return [];const last=arr(CFG('accessreview').history).slice(-1)[0];return !last||dDiff(today(),last.date.slice(0,10))>92?[{title:last?'Last review '+fmtD(last.date):'No access review yet'}]:[]}});
 
 /* ===================== Organisation ===================== */
-ADMIN_FN.org=()=>{const u=ui('adm-o');u.tab=u.tab||'profile';const tabs=[['profile','Profile'],['chart','Org chart'],['staff','Staff directory'],['alerts','Alerts & notifications']];
+ADMIN_FN.org=()=>{const u=ui('adm-o');u.tab=u.tab||'profile';const tabs=[['profile','Profile'],['chart','Org chart'],['staff','Staff directory'],['alerts','Alerts & notifications'],...(window.EGRC_REMIND?[['mail','Email reminders']]:[])];
   let h='<div class="chips">'+tabs.map(t=>`<span class="chip ${u.tab===t[0]?'on':''}" onclick="ui('adm-o').tab='${t[0]}';render()">${t[1]}</span>`).join('')+'</div>';
   if(u.tab==='profile'){const f=orgF();PAGE.acts=btn('Save profile','orgSave()',{cls:'p'});h+=`<div class="card"><div class="bd">${formBody(f,CFG('org'))}</div></div>`}
   if(u.tab==='chart'){PAGE.acts=btn('+ Unit',"editRec('units',null,{})",{cls:'p'})+impBtn('units')+btn('Add departments already used in records','unitsFromRecords()');h+=orgTree()}
   if(u.tab==='staff'){PAGE.acts=btn('+ Person',"editRec('staff',null,{})",{cls:'p'})+impBtn('staff');h+=`<div class="bar">${searchBox('adm-st')}</div><div class="card"><div class="bd flush">${list('adm-st',D.staff.slice().sort(by(s=>s.name)),[['Name',s=>`<b>${esc(s.name)}</b>`],['Position',s=>esc(s.position||'')],['Unit',s=>esc(s.unit||'')],['Email',s=>esc(s.email||'')],['Platform user',s=>s.uid?pill(who(s.uid),'grn'):''],['Responsibilities',s=>arr(s.resp).map(r=>`<span class="pill">${esc(r)}</span>`).join(' ')]],{onRow:s=>`openRec('staff',${js(s.id)})`,empty:empty('No people yet','Staff records feed every Owner field and alert routing.')})}</div></div>`}
+  if(u.tab==='mail')h+=vReminders();
   if(u.tab==='alerts'){PAGE.acts=btn('Copy digest','alertDigest()');const rt=CFG('org').routing||{};h+=banner('info','<div class="grow">Recipients linked to a platform user see their alerts on Home → Alerts for you. Alerts with no recipients go to platform admins. The platform cannot send email or chat messages; use Copy digest to send a summary by hand.</div>');
     h+=`<div class="card"><div class="bd flush"><div class="tw"><table class="t"><thead><tr><th>Alert</th><th>Area</th><th class="n">Now</th><th>Recipients</th><th></th></tr></thead><tbody>${ALERTS.map(a=>{const r=rt[a.key]||{};const rc=alertRecipients(a.key);return `<tr><td>${esc(a.label)}</td><td class="sm mut">${esc(a.area)}</td><td class="n">${alertItems(a).length}</td><td class="sm">${rc===null?'<span class="faint">Platform admins</span>':esc([...arr(r.units).map(x=>x+(r.headsOnly?' (head)':'')),...arr(r.staff).map(staffName)].join(', '))}</td><td>${btn('Route',`routeEdit(${js(a.key)})`,{cls:'sm'})}</td></tr>`}).join('')}</tbody></table></div></div></div>`}
   return h};
@@ -3429,8 +3450,259 @@ const IMP_VIEWS=[['excel','Excel import',vImport],['reassign','Reassign owners',
 function vImpPage(v){const cur=IMP_VIEWS.find(x=>x[0]===v)||IMP_VIEWS[impRegs().length?0:1];PAGE.crumb='Shared';PAGE.tabs=tabsHtml('imp',IMP_VIEWS,cur[0]);return cur[2]()}
 const impNav=()=>!S.ro&&(impRegs().length>0||raCan());
 
+/* ===================== work engine: who has to do what, by when =====================
+   Self-contained on purpose: it uses nothing else from this file. The reminder function on the server
+   (supabase/functions/egrc-reminders) runs an exact copy of this block, so My work and the emails always agree.
+   Dates are YYYY-MM-DD strings; "today" is passed in, in Bangkok time on the server. */
+const EGRC_WORK=(()=>{
+const arr=v=>Array.isArray(v)?v:(v==null||v===''?[]:[v]);
+const d10=s=>/^\d{4}-\d{2}-\d{2}/.test(s||'')?String(s).slice(0,10):'';
+const num=s=>Date.parse(s+'T00:00:00Z')/864e5;
+const diff=(a,b)=>Math.round(num(a)-num(b));
+const add=(s,n)=>new Date((num(s)+n)*864e5).toISOString().slice(0,10);
+const fmt=s=>s?new Date(num(s)*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=(x,w,p)=>x+' '+(x===1?w:p||w+'s');
+const LEAD=90;   // reviews, tests and expiry dates appear this many days ahead; assigned tasks always appear
+const RESTRICT={dsars:['ropa'],incidents:['inc','ropa']};   // only people with a role in these modules may see them
+// collections the engine reads, and where they are stored
+const PATHS={config:'config',members:'members',presence:'presence',staff:'staff',units:'units',parties:'parties',processes:'processes',systems:'systems',sites:'modules/fac/sites',activities:'activities',dsars:'modules/ropa/dsars',dpias:'modules/ropa/dpias',laws:'modules/lrc/laws',lreviews:'modules/lrc/lreviews',assessments:'modules/lrc/assessments',actions:'modules/lrc/actions',docs:'modules/dcc/docs',dreqs:'modules/dcc/requests',dvers:'modules/dcc/versions',acks:'modules/dcc/acks',controls:'modules/ctl/controls',evidence:'modules/ctl/evidence',findings:'modules/fnd/findings',engagements:'modules/asr/engagements',risks:'modules/rsk/risks',kris:'modules/rsk/kris',incidents:'modules/inc/incidents',tpa:'modules/tpm/assessments',srv:'modules/tpm/services',bia:'modules/bcm/bia',bplans:'modules/bcm/plans',crises:'modules/bcm/crises'};
+const KIND={actions:'Compliance action',findings:'Finding',risks:'Risk',controls:'Control',evidence:'Evidence',docs:'Document',dreqs:'Document request',dsars:'Data subject request',dpias:'DPIA',activities:'Processing activity',incidents:'Incident',assessments:'Gap assessment',engagements:'Engagement',tpa:'Vendor assessment',parties:'Third party',srv:'Service',laws:'Law',lreviews:'Register review',kris:'KRI',bplans:'Continuity plan',bia:'Business impact analysis',crises:'Crisis',systems:'Asset',sites:'Site',presence:'Access request'};
+const canRead=(p,k)=>!RESTRICT[k]||!!p&&(p.admin||RESTRICT[k].some(m=>arr(p.eff[m]).length));
+
+/* people: {uid:{admin,eff:{module:[rights]}}} for active members.
+   Returns [{staff|uid, k, id, ref, title, todo, due, unit, status, kind, type:'task'|'approve', red, sub}];
+   an item with neither staff nor uid has no owner. */
+function items(D,people,today,now){
+  const out=[];const rows=k=>arr(D[k]);const byId=k=>{const m={};for(const r of rows(k))m[r.id]=r;return m};
+  const cfg=byId('config'),staff=byId('staff');const uids=Object.keys(people);
+  const task=(k,r,person,todo,due,o={})=>{due=d10(due);if(o.lead&&(!due||diff(due,today)>LEAD))return;const s=staff[person]?person:'';
+    out.push({staff:s,uid:'',k,id:r.id,ref:o.ref||r.ref||'',title:o.title??(r.title||r.name||''),todo,due,unit:r.unit||(s&&staff[s].unit)||'',status:o.status??(r.status||''),kind:o.kind||KIND[k],type:'task',red:!!o.red,sub:o.sub||''})};
+  const forUid=(k,r,uid,todo,due,o={})=>out.push({staff:'',uid,k,id:r.id,ref:o.ref??(r.ref||''),title:o.title??(r.title||r.name||''),todo,due:d10(due),unit:r.unit||'',status:o.status??(r.status||''),kind:o.kind||KIND[k],type:o.type||'approve',red:false,sub:''});
+  // everyone holding the rights through a role; platform admins only when no such person can decide it
+  const holders=(mod,rights,not,k)=>{const ok=uids.filter(u=>u!==not&&canRead(people[u],k));const h=ok.filter(u=>rights.every(p=>arr(people[u].eff[mod]).includes(p)));return h.length?h:ok.filter(u=>people[u].admin)};
+  const uidOf=s=>staff[s]&&staff[s].uid||'';
+  const approve=(k,r,mod,rights,not,todo,o={})=>{const named=o.named&&uidOf(o.named);const hs=holders(mod,rights,not,k);for(const u of named&&hs.includes(named)?[named]:hs)forUid(k,r,u,todo,o.due||'',o)};
+
+  for(const r of rows('actions'))if(!['Done','Cancelled'].includes(r.status))task('actions',r,r.owner,'Complete the action',r.due);
+
+  const accepted=rows('findings').filter(f=>f.rtype==='Risk acceptance'&&f.acceptDecision==='Accepted');
+  for(const f of rows('findings')){const open=!['Closed','Cancelled'].includes(f.status);
+    if(f.rtype==='Risk acceptance'){
+      if(!f.acceptDecision){if(open)approve('findings',f,'fnd',['Critical','High'].includes(f.severity)?['accept','verify','delete']:['accept'],f.createdBy,'Decide on the risk acceptance',{kind:'Risk acceptance'})}
+      else if(f.acceptDecision==='Accepted'&&f.acceptUntil&&!accepted.some(x=>x.id!==f.id&&(x.acceptUntil||'9')>f.acceptUntil&&arr(x.risks).some(i=>arr(f.risks).includes(i))))task('findings',f,f.owner,'Renew or end the risk acceptance',f.acceptUntil,{lead:1,kind:'Risk acceptance'});
+      continue}
+    if(!open)continue;const plan=f.rtype==='POA&M',kind=f.rtype==='CAPA'?'CPAR':plan?(f.source==='Risk treatment'?'Risk treatment plan':'POA&M'):'Finding';
+    if(f.status==='Pending verification')approve('findings',f,'fnd',['verify'],uidOf(f.owner),'Verify that it worked',{kind});
+    else task('findings',f,f.owner,f.rtype==='CAPA'?'Complete the CPAR':plan?'Complete the plan':'Resolve the finding',f.due,{kind});
+    if(plan)for(const m of arr(f.milestones))if(m.status!=='Done')task('findings',f,m.assignee||f.owner,'Do the action',m.due||f.due,{ref:m.ref,title:m.title||'',status:m.status||'Not started',sub:f.ref||'',kind:'Action'})}
+
+  const ism=cfg.isms||{},cycles=arr(ism.cycles),cyc=ism.currentCycle||(cycles.length?cycles[cycles.length-1].id:'');
+  for(const r of rows('risks'))if(r.status!=='Closed'&&(!cycles.length||(r.cycle||r.isCycle||cycles[0].id)===cyc))task('risks',r,r.owner,'Review the risk',r.nextReview,{lead:1});
+  for(const r of rows('kris')){if(r.kind==='calc'||!r.owner)continue;const back=r.frequency==='Quarterly'?((+today.slice(5,7)-1)%3)+1:1;const p=new Date(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1-back,1)).toISOString().slice(0,7);
+    if(!arr(r.readings).some(x=>String(x.period||'')>=p&&x.value!==''&&x.value!=null))task('kris',r,r.owner,'Record the reading for '+new Date(p+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}),'')}
+
+  for(const r of rows('controls'))if(r.status!=='Retired')task('controls',r,r.owner,'Test the control',r.nextTest,{lead:1});
+  for(const r of rows('evidence'))if((r.status||'Pending review')==='Pending review')approve('evidence',r,'ctl',['review'],r.createdBy,'Accept or reject the evidence');
+
+  const docs=byId('docs'),reqs=byId('dreqs'),acked=new Set(rows('acks').map(a=>[a.doc,a.version,a.uid].join('|')));
+  for(const r of rows('docs')){if(r.status==='Obsolete')continue;
+    if(r.status==='Effective'&&!r.checkedOutBy)task('docs',r,r.owner,'Review the document',r.nextReview,{lead:1});
+    if(r.checkedOutBy&&people[r.checkedOutBy])forUid('docs',r,r.checkedOutBy,'Finish the edit and check in',(reqs[r.checkoutReq]||{}).due,{type:'task'});
+    if(r.readAck==='Yes'&&r.status==='Effective')for(const u of uids)if(!acked.has([r.id,r.version,u].join('|')))forUid('docs',r,u,'Read and acknowledge'+(r.version?' v'+r.version:''),'',{type:'task'})}
+  for(const q of rows('dreqs')){const t=(q.type||'Request')+': '+(q.title||(docs[q.doc]||{}).title||'');
+    if(['Submitted','Under review'].includes(q.status))approve('dreqs',q,'dcc',['approve'],q.requestedBy,'Approve or reject the request',{title:t,due:q.due});
+    else if(q.status==='Approved'&&q.authorUid&&docs[q.doc]&&!docs[q.doc].checkedOutBy&&people[q.authorUid])forUid('dreqs',q,q.authorUid,'Check out the document and edit it',q.due,{title:t,type:'task'})}
+  for(const v of rows('dvers')){const d=docs[v.doc];if(v.status==='Pending approval'&&d)approve('docs',d,'dcc',['approve'],v.by,'Approve version '+v.version,{named:d.approver})}
+
+  for(const r of rows('dsars'))if(r.status!=='Closed')task('dsars',r,r.handler,'Answer the request',d10(r.receivedOn)?add(d10(r.receivedOn),30):'',{title:(r.right||'Data subject')+' request',red:1});
+  for(const r of rows('dpias')){if(['Screening','In progress'].includes(r.status||'Screening'))task('dpias',r,r.owner,'Complete the DPIA','');else if(r.status==='Awaiting DPO')approve('dpias',r,'ropa',['approve'],r.createdBy,'Approve or reject the DPIA')}
+  for(const r of rows('activities'))task('activities',r,r.owner,'Review the processing activity',r.nextReview,{lead:1});
+
+  for(const r of rows('incidents')){if(r.status==='Closed')continue;const breach=r.type==='Personal data breach';let main='Resolve the incident',due='';
+    if(breach&&r.awareAt&&!['Notified','Not required'].includes(r.pdpcStatus)){const t=Date.parse(r.awareAt.length<=16?r.awareAt+':00+07:00':r.awareAt)+72*36e5;if(!isNaN(t)){due=new Date(t+7*36e5).toISOString().slice(0,10);const h=Math.floor((t-now)/36e5);main='Notify the PDPC within 72 hours ('+(h<0?-h+' h overdue':h+' h left')+')'}}
+    task('incidents',r,r.handler,main,due,{red:!!due});
+    if(breach&&r.riskToRights==='High risk'&&r.dsNotify!=='Notified')task('incidents',r,r.handler,'Notify the people affected','',{red:1})}
+  for(const r of rows('crises'))if(r.status==='Active')task('crises',r,r.lead,'Manage the crisis','',{red:1});
+
+  for(const r of rows('assessments'))if(r.status!=='Signed off')task('assessments',r,r.assessor,'Complete the assessment',r.end);
+  for(const r of rows('engagements'))if(r.status!=='Closed')task('engagements',r,r.lead,'Complete the engagement',r.end);
+  for(const r of rows('lreviews')){if(r.status==='Submitted')approve('lreviews',r,'lrc',['review'],'','Approve the register review',{title:r.period||'Register review',named:r.approver});else if(r.status!=='Approved')task('lreviews',r,r.reviewer,'Finish the register review','',{title:r.period||'Register review',status:r.status||'Draft'})}
+  const gone=['Exited','Inactive'];const parties=byId('parties');
+  for(const r of rows('tpa'))if(!['Completed','Cancelled'].includes(r.status))task('tpa',r,r.assessor,'Complete the vendor assessment','',{title:[(parties[r.vendor]||{}).name,r.qnName].filter(Boolean).join(' · ')});
+  for(const r of rows('parties'))if(!gone.includes(r.status))task('parties',r,r.relOwner,'Renew or end the contract',r.contractEnd,{lead:1});
+  for(const r of rows('srv'))if(!gone.includes(r.status))task('srv',r,r.owner,'Renew or end the service contract',r.contractEnd,{lead:1,title:[(parties[r.vendor]||{}).name,r.name].filter(Boolean).join(' · ')});
+  for(const r of rows('laws')){const kd=r.sourceKind||'Law & regulation',o={lead:1,title:r.short||r.title||''};
+    if(kd==='Contract'){if(!['Expired','Terminated'].includes(r.status)){task('laws',r,r.owner,'Renew or end the contract',r.end,{...o,kind:'Contract'});task('laws',r,r.owner,'Review the contract',r.nextReview,{...o,kind:'Contract'})}}
+    else if(kd==='Standard'){if(r.status!=='Withdrawn')task('laws',r,r.owner,'Renew the certificate',r.certExpiry,{...o,kind:'Standard'})}
+    else if(kd==='Law & regulation'&&r.status!=='Repealed')task('laws',r,r.owner,'Review the law',r.nextReview,o)}
+  for(const r of rows('bplans'))if(r.status!=='Retired')task('bplans',r,r.owner,'Exercise the plan',r.nextExercise,{lead:1});
+  const procs=byId('processes');
+  for(const r of rows('bia'))if(r.status!=='Approved')task('bia',r,r.owner,'Complete the BIA','',{title:(procs[r.process]||{}).name||r.name||'Business impact analysis'});
+  for(const r of rows('systems'))if(!['Retired','Disposed'].includes(r.status))task('systems',r,r.owner||r.techOwner,'Plan for the end of vendor support',r.eol,{lead:1});
+  for(const r of rows('sites'))if(r.status!=='Closed')task('sites',r,r.manager,'Renew or end the lease',r.leaseEnd,{lead:1});
+
+  const mem=byId('members');
+  for(const p of rows('presence')){const m=mem[p.id];if(p.requested&&(!m||(m.status==='removed'&&(p.requestedAt||'')>(m.updatedAt||''))))for(const u of uids)if(people[u].admin)forUid('presence',p,u,'Approve or decline access','',{title:(p.name||'Someone')+' asked for access',ref:'',status:''})}
+  return out}
+
+const bucket=(due,today)=>{if(!due)return 'none';const x=diff(due,today);return x<0?'late':x<=7?'week':x<=30?'month':'later'};
+const order=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(b.red-a.red)||(a.ref<b.ref?-1:1);
+const mine=(all,uid,staffIds,p)=>all.filter(i=>(i.uid?i.uid===uid:i.staff&&staffIds.includes(i.staff))&&canRead(p,i.k)).sort(order);
+
+/* staff in the units a person heads, sub-units included; not the person */
+function team(D,staffIds){const us=arr(D.units);const names=new Set();const walk=u=>{if(names.has(u.name))return;names.add(u.name);us.filter(x=>x.parent===u.id).forEach(walk)};us.filter(u=>u.head&&staffIds.includes(u.head)).forEach(walk);
+  return arr(D.staff).filter(s=>names.has(s.unit)&&!staffIds.includes(s.id)).map(s=>s.id)}
+
+const DEF={on:false,freq:'workdays',hour:8,ahead:7,escalate:14,titles:true};
+const settings=D=>({...DEF,...((arr(D.config).find(c=>c.id==='org')||{}).reminders||{})});
+const sendsOn=(s,today)=>{const w=new Date(today+'T00:00:00Z').getUTCDay();return s.freq==='daily'||(s.freq==='weekly'?w===1:w>0&&w<6)};
+const nextSend=(s,today)=>{for(let i=1;i<9;i++)if(sendsOn(s,add(today,i)))return add(today,i);return ''};
+
+/* one person's reminder, or null when nothing is overdue, due soon or waiting for their decision */
+function digest(D,people,all,uid,today,o={}){const p=people[uid];if(!p)return null;const s=settings(D);
+  const ids=arr(D.staff).filter(x=>x.uid===uid).map(x=>x.id);const its=mine(all,uid,ids,p);const lim=add(today,s.ahead);
+  const late=its.filter(i=>i.type==='task'&&i.due&&i.due<today),soon=its.filter(i=>i.type==='task'&&i.due&&i.due>=today&&i.due<=lim),wait=its.filter(i=>i.type==='approve'),urgent=its.filter(i=>i.type==='task'&&!i.due&&i.red);
+  const tm=s.escalate>0?team(D,ids):[];const esca=tm.length?all.filter(i=>i.staff&&tm.includes(i.staff)&&i.due&&diff(today,i.due)>=s.escalate&&canRead(p,i.k)).sort(order):[];
+  const rest=its.length-late.length-soon.length-wait.length-urgent.length;
+  if(!o.force&&!late.length&&!soon.length&&!wait.length&&!urgent.length&&!esca.length)return null;
+  const member=arr(D.members).find(m=>m.id===uid)||{},pr=arr(D.presence).find(x=>x.id===uid)||{},st=arr(D.staff).find(x=>x.uid===uid)||{};
+  const org=(arr(D.config).find(c=>c.id==='org')||{}).name||'';const names={};arr(D.staff).forEach(x=>names[x.id]=x.name);
+  const secs=[['Overdue',late],['Needs attention now',urgent],['Due in the next '+n(s.ahead,'day'),soon],['Waiting for your decision',wait],['Your team: overdue '+n(s.escalate,'day')+' or more',esca,1]].filter(x=>x[1].length);
+  return {uid,name:st.name||pr.name||member.name||'',counts:{late:late.length,urgent:urgent.length,soon:soon.length,wait:wait.length,team:esca.length,rest},...mail({name:st.name||pr.name||member.name||'',org,secs,rest,names,today,titles:s.titles,url:o.url||''})}}
+
+function mail({name,org,secs,rest,names,today,titles,url}){const MAX=20;const link=url?url.replace(/#.*$/,''):'';
+  const has=t=>(secs.find(x=>x[0].startsWith(t))||[0,[]])[1].length;const a=[has('Overdue')&&has('Overdue')+' overdue',has('Needs')&&has('Needs')+' urgent',has('Due')&&has('Due')+' due soon',has('Waiting')&&has('Waiting')+' to decide',has('Your team')&&has('Your team')+' late in your team'].filter(Boolean);
+  const subject='eGRC: '+(a.length?a.join(', '):'nothing due');
+  const ttl=i=>titles&&!RESTRICT[i.k]?i.title:'';const when=i=>!i.due?'':i.due<today?n(diff(today,i.due),'day')+' late':i.due===today?'Due today':'Due '+fmt(i.due);
+  const td='padding:9px 0;border-bottom:1px solid #e3e8e6;vertical-align:top;';
+  const row=(i,tm)=>{const lab=esc(i.ref||i.kind);const l=link&&i.k!=='presence'?`<a href="${esc(link)}#rec-${esc(i.k)}-${esc(i.id)}" style="color:#0b6e63;font-weight:600">${lab}</a>`:`<b>${lab}</b>`;
+    return `<tr><td style="${td}padding-right:12px">${l}${ttl(i)?' '+esc(ttl(i)):''}<div style="color:#5b6863;font-size:13px">${esc(i.todo)}${tm?' · '+esc(names[i.staff]||''):''}</div></td><td style="${td}white-space:nowrap;text-align:right;color:${i.due&&i.due<today?'#b4372b':'#5b6863'}">${esc(when(i))}</td></tr>`};
+  const more=(l)=>l.length>MAX?`<div style="color:#5b6863;font-size:13px;padding:8px 0">and ${l.length-MAX} more in the platform</div>`:'';
+  const first='Hello'+(name?' '+name:'')+',';const intro=secs.length?'These records need you in the eGRC Platform.':'Nothing is overdue, due soon or waiting for you today.';
+  const tail=rest?`You also have ${n(rest,'other open item')} with a later date or no date.`:'';
+  const html=`<div style="font:15px/1.5 Arial,'Helvetica Neue',sans-serif;color:#16201d;background:#ffffff;max-width:620px;margin:0 auto;padding:20px"><p style="margin:0 0 6px">${esc(first)}</p><p style="margin:0 0 4px">${esc(intro)}</p>${secs.map(([t,l,tm])=>`<h2 style="font-size:16px;margin:22px 0 4px;color:${t==='Overdue'?'#b4372b':'#16201d'}">${esc(t)} (${l.length})</h2><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px">${l.slice(0,MAX).map(i=>row(i,tm)).join('')}</table>${more(l)}`).join('')}${tail?`<p style="margin:18px 0 0">${esc(tail)}</p>`:''}${link?`<p style="margin:20px 0"><a href="${esc(link)}#my" style="display:inline-block;background:#0b6e63;color:#ffffff;text-decoration:none;border-radius:6px;padding:10px 18px;font-weight:600">Open My work</a></p>`:''}<p style="margin:24px 0 0;color:#5b6863;font-size:12px">Sent automatically by the eGRC Platform${org?' of '+esc(org):''}. A platform admin sets when these emails go out.</p></div>`;
+  const text=[first,intro,...secs.flatMap(([t,l,tm])=>['',t.toUpperCase()+' ('+l.length+')',...l.slice(0,MAX).map(i=>'- '+[i.ref||i.kind,ttl(i)].filter(Boolean).join(' ')+': '+i.todo+(tm?' · '+(names[i.staff]||''):'')+(when(i)?' ('+when(i)+')':'')),...(l.length>MAX?['  and '+(l.length-MAX)+' more in the platform']:[])]),...(tail?['',tail]:[]),...(link?['','Open My work: '+link+'#my']:[])].join('\n');
+  return {subject,html,text}}
+return {items,mine,team,digest,settings,sendsOn,nextSend,bucket,diff,add,canRead,PATHS,RESTRICT,KIND,LEAD,DEF}})();
+/* ===================== end of work engine ===================== */
+/* ===================== My work ===================== */
+const WORK={c:null};
+function workPeople(){const o={};for(const m of D.members)if(m.status==='active')o[m.id]={admin:m.platformRole==='admin',eff:effPerms(m)};if(S.mem)o[S.me.id]={admin:true,eff:{}};return o}
+function work(){if(WORK.c)return WORK.c;const people=workPeople();let all=[];try{all=EGRC_WORK.items(D,people,today(),Date.now())}catch(e){console.error('work',e)}
+  const ids=D.staff.filter(s=>s.uid&&s.uid===S.me.id).map(s=>s.id);const p=people[S.me.id];
+  return WORK.c={people,all,ids,mine:p?EGRC_WORK.mine(all,S.me.id,ids,p):[],team:EGRC_WORK.team(D,ids)}}
+const workLate=i=>i.type==='task'&&!!i.due&&i.due<today();
+const workWeek=i=>i.type==='task'&&!!i.due&&!workLate(i)&&dDiff(i.due,today())<=7;
+const workOpen=i=>i.k==='presence'?"go('adm-users')":`openRec(${js(i.k)},${js(i.id)})`;
+const workCount=()=>work().mine.filter(i=>workLate(i)||i.type==='approve'||(i.red&&!i.due)).length;
+const MY_VIEWS=[['todo','To do',vMyTodo],['records','My records',vMyRecords],['team','Team',vMyTeam,()=>isAdmin()||work().team.length>0]];
+function vMyWork(v){const vs=MY_VIEWS.filter(x=>!x[3]||x[3]());const cur=vs.find(x=>x[0]===v)||vs[0];PAGE.crumb=S.me.name||'You';PAGE.title='My work'+(cur[0]==='todo'?'':' · '+cur[1]);PAGE.tabs=tabsHtml('my',vs,cur[0]);return cur[2]()}
+/* without a link to the staff directory nobody can be matched to the records that name them */
+function workLinkNote(){if(work().ids.length)return '';const mail=(S.me.email||'').toLowerCase();
+  if(!isAdmin()||S.ro)return banner('warn','<div class="grow"><b>Your account is not linked to a person in the staff directory.</b> Records that name you as owner cannot be shown until a platform admin links it (Users & access → Edit access → Linked staff record).</div>');
+  const free=D.staff.filter(s=>!s.uid).sort(by(s=>s.name));if(!free.length)return banner('warn',`<div class="grow"><b>Your account is not linked to a person in the staff directory.</b> Add yourself there, then choose your account as the linked platform user.</div>${btn('Open staff directory',"ui('adm-o').tab='staff';go('adm-org')",{cls:'sm'})}`);
+  return banner('warn',`<div class="grow"><b>Which person in the staff directory are you?</b> Records are assigned to people in the directory, so your account must be linked to one.</div><select class="mini" id="mw_me" aria-label="Your name in the staff directory"><option value="">Choose your name</option>${free.map(s=>`<option value="${esc(s.id)}" ${mail&&(s.email||'').toLowerCase()===mail?'selected':''}>${esc(s.name+(s.unit?' · '+s.unit:''))}</option>`).join('')}</select>${btn('Link','workLink()',{cls:'sm p'})}`)}
+async function workLink(){const s=R('staff',$('#mw_me').value);if(!s)return toast('Choose your name first.','bad');if(s.uid)return toast('That person was linked to another account just now.','bad');try{await saveRec('staff',{...s,uid:S.me.id},{action:'linked to platform user',area:'platform'});toast('Linked to '+s.name)}catch(e){}}
+const workCols=o=>[['To do',i=>`<b>${esc(i.todo)}</b><div class="sm">${i.ref?'<span class="ref">'+esc(i.ref)+'</span> ':''}${esc(trunc(i.title,110))}${i.sub?' <span class="mut">in '+esc(i.sub)+'</span>':''}</div>`,{cls:'wrapcell',sort:i=>i.todo}],['Type',i=>esc(i.kind),{sort:i=>i.kind}],...(o&&o.who?[['Assigned to',i=>i.staff?esc(staffName(i.staff)):i.uid?esc(who(i.uid)):'<span class="pill amb">No owner</span>',{sort:i=>i.staff?staffName(i.staff):who(i.uid)}]]:[]),['Department',i=>esc(i.unit)],['Status',i=>i.status?pill(i.status):''],['Due',i=>dueTxt(i.due),{sort:i=>i.due||'9'}]];
+const workText=i=>[i.ref,i.title,i.todo,i.kind,i.unit,i.sub,i.status,i.staff?staffName(i.staff):''].join(' ');
+const WORK_GROUPS=[['Overdue',workLate],['Needs attention now',i=>i.type==='task'&&!i.due&&i.red],['Waiting for your decision',i=>i.type==='approve'],['Due in the next 7 days',workWeek],['Due in 8 to 30 days',i=>i.type==='task'&&i.due&&dDiff(i.due,today())>7&&dDiff(i.due,today())<=30],['Later',i=>i.type==='task'&&i.due&&dDiff(i.due,today())>30],['No due date',i=>i.type==='task'&&!i.due&&!i.red]];
+function vMyTodo(){const id='my-todo';const u=ui(id);const all=work().mine;const note=workLinkNote();
+  let h=note+kpis([kpi(all.filter(workLate).length,'Overdue',{cls:all.some(workLate)?'red':''}),kpi(all.filter(workWeek).length,'Due in 7 days'),kpi(all.filter(i=>i.type==='approve').length,'Waiting for your decision'),kpi(all.length,'All open')]);
+  if(!all.length)return h+(note?'':empty('Nothing to do','Actions, reviews, tests and approvals assigned to you appear here.'));
+  PAGE.acts=btn('CSV','workCsv()');const kinds=uniq(all.map(i=>i.kind)).sort();if(u.kind&&!kinds.includes(u.kind))u.kind='';
+  h+=`<div class="bar">${searchBox(id,'Search my work')}${selFilter(id,'kind','All types',kinds)}</div>`;let any=false;
+  for(const [t,f] of WORK_GROUPS){const g='my-todo-'+t;ui(g).q=u.q;const rows=all.filter(i=>f(i)&&(!u.kind||i.kind===u.kind));const n=u.q?rows.filter(i=>workText(i).toLowerCase().includes(u.q.toLowerCase())).length:rows.length;if(!n)continue;any=true;
+    h+=card(t+' · '+n,'<div class="workt">'+list(g,rows,workCols(),{onRow:workOpen,text:workText})+'</div>',{flush:1})}
+  return h+(any?'':empty('No matches','Try another search or type.'))+`<p class="sm mut">Reviews, tests and expiry dates appear ${EGRC_WORK.LEAD} days before they are due. Tasks assigned to you appear straight away.</p>`}
+function workCsv(){csvDl('my-work-'+today()+'.csv',['To do','Ref','Title','Type','Part of','Department','Status','Due'],work().mine.map(i=>[i.todo,i.ref,i.title,i.kind,i.sub,i.unit,i.status,i.due]))}
+function vMyRecords(){const id='my-rec';const note=workLinkNote();if(note)return note;const u=ui(id);const all=work().ids.flatMap(raFind).filter(i=>i.k!=='route');
+  if(!all.length)return empty('No records name you','Records where you are the owner, handler, approver or team member appear here.');
+  const cf=chipFilter(id,all,[['open','Current',i=>!i.done],['done','Closed or finished',i=>i.done],['','All',()=>true]]);const gs=groupBy(all,raGroup);if(u.g&&!gs[u.g])u.g='';
+  return `<div class="bar">${searchBox(id,'Search my records')}${selFilter(id,'g','All types',Object.keys(gs).sort())}</div>${cf.html}<div class="card"><div class="bd flush">${list(id,cf.rows.filter(i=>!u.g||raGroup(i)===u.g),[['Type',i=>esc(raGroup(i)),{sort:raGroup}],['Record',i=>`${i.r.ref?'<span class="ref">'+esc(i.r.ref)+'</span> ':''}${esc(C[i.k].title(i.r))}`,{cls:'wrapcell',sort:i=>i.r.ref||C[i.k].title(i.r)}],['You are',i=>esc(i.label),{sort:i=>i.label}],['Department',i=>esc(i.r.unit||'')],['Status',i=>pill(i.r.status)]],{onRow:i=>`openRec(${js(i.k)},${js(i.r.id)})`,text:i=>[i.r.ref,C[i.k].title(i.r),i.r.unit,i.label,i.r.status].join(' ')})}</div></div>`}
+function vMyTeam(){const id='my-team';const u=ui(id);const w=work();const p=w.people[S.me.id];const wide=isAdmin()&&u.scope!=='mine';const inTeam=new Set([...w.team,...w.ids]);
+  const all=w.all.filter(i=>!i.uid&&(wide||inTeam.has(i.staff))&&EGRC_WORK.canRead(p,i.k));const sc=isAdmin()&&w.team.length?`<select class="mini" aria-label="Whose work" onchange="ui('my-team').scope=this.value;ui('my-team').who='';render()"><option value="">Everyone</option><option value="mine" ${u.scope==='mine'?'selected':''}>The units I head</option></select>`:'';
+  const g=groupBy(all,i=>i.staff||'-');const rows=Object.entries(g).map(([k,l])=>({id:k,name:k==='-'?'No owner':staffName(k),unit:k==='-'?'':(R('staff',k)||{}).unit||'',late:l.filter(workLate).length,week:l.filter(workWeek).length,open:l.length,old:l.filter(workLate).map(i=>i.due).sort()[0]||''})).sort((a,b)=>b.late-a.late||b.open-a.open);
+  if(u.who&&!g[u.who])u.who='';
+  let h=kpis([kpi(all.filter(workLate).length,'Overdue',{cls:all.some(workLate)?'red':''}),kpi(all.filter(workWeek).length,'Due in 7 days'),kpi(all.length,'Open tasks'),kpi((g['-']||[]).length,'No owner',{cls:g['-']?'amb':'',s:g['-']&&raCan()?'Give them one in Reassign owners':''})]);
+  if(!all.length)return (sc?`<div class="bar">${sc}</div>`:'')+h+empty('No open tasks','Nothing is assigned to these people.');
+  if(u.who)return h+`<div class="bar">${btn('← Everyone',"ui('my-team').who='';render()",{cls:'sm'})}<b>${esc(u.who==='-'?'No owner':staffName(u.who))}</b>${u.who==='-'&&raCan()?btn('Reassign owners',"raOpen('')",{cls:'sm'}):''}</div><div class="card"><div class="bd flush">${list('my-team-l',g[u.who].slice().sort(by(i=>i.due||'9')),workCols(),{onRow:workOpen,text:workText})}</div></div>`;
+  return h+`<div class="bar">${sc}${searchBox(id,'Search people')}</div><div class="card"><div class="bd flush">${list(id,rows,[['Person',r=>r.id==='-'?'<span class="pill amb">No owner</span>':'<b>'+esc(r.name)+'</b>',{sort:r=>r.name}],['Unit',r=>esc(r.unit),{sort:r=>r.unit}],['Overdue',r=>r.late?`<span class="pill red">${r.late}</span>`:'0',{n:1,sort:r=>r.late}],['Due in 7 days',r=>String(r.week),{n:1,sort:r=>r.week}],['Open',r=>String(r.open),{n:1,sort:r=>r.open}],['Oldest overdue',r=>esc(fmtD(r.old)),{sort:r=>r.old||'9'}]],{onRow:r=>`ui('my-team').who=${js(r.id)};render()`,text:r=>r.name+' '+r.unit})}</div></div>`}
+function workHomeCard(){const w=work().mine;if(!w.length)return '';const l=w.filter(workLate).length,k=w.filter(workWeek).length,a=w.filter(i=>i.type==='approve').length;const top=w.filter(i=>workLate(i)||i.type==='approve'||(i.red&&!i.due)||workWeek(i)).slice(0,5);
+  return card('My work',`<div class="sm" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${l?`<span class="pill red">${l} overdue</span>`:''}${k?`<span class="pill amb">${k} due in 7 days</span>`:''}${a?`<span class="pill blu">${a} to decide</span>`:''}<span class="mut">${plural(w.length,'open item')} in all</span></div>${top.length?`<div class="list1 sm" style="margin-top:6px">${top.map(i=>`<div>${i.ref?'<span class="ref">'+esc(i.ref)+'</span>':''} <a href="javascript:void 0" onclick="${attr(workOpen(i))}">${esc(trunc(i.title,80))}</a> <span class="mut">${esc(i.todo)}</span> ${i.due?dueTxt(i.due):''}</div>`).join('')}</div>`:''}`,{acts:btn('Open My work',"go('my')",{cls:'sm'})})}
+/* #rec-<collection>-<id>: the link used in reminder emails */
+function vRecLink(v){const i=v.indexOf('-'),k=v.slice(0,i),id=v.slice(i+1);PAGE.title='Opening record';if(!C[k]||['config','members','presence','audit'].includes(k))return empty('Page not found','',btn('Go home',"go('home')"));
+  if(!LOADED.has(k)&&!R(k,id))return empty('Loading','Opening the record…');
+  setTimeout(()=>{if(route()[0]!=='rec')return;try{history.replaceState(null,'','#my')}catch(e){location.hash='my'}render();openRec(k,id)});return empty('Loading','Opening the record…')}
+
+/* ===================== global search ===================== */
+const GS={open:false,q:'',type:'',i:0,res:[],idx:{}};
+const GS_SKIP=['config','members','presence','audit','links','attachments','comments','results','acks','aitems','lscreen','dvers'];
+const GS_NOKEY=new Set(['id','createdBy','updatedBy','createdAt','updatedAt','history','assessHist','tests','qs','answers','versions','draft','snapshot','uid','authorUid']);
+const riskModOf=r=>{const d=domOf(r)||(r.domain||'');const x=RISK_DOMAINS.find(y=>y[1]===d);return x?x[0]:'rsk'};
+function canSeeRec(k,r){if(isAdmin())return true;if(!EGRC_WORK.canRead(work().people[S.me.id]||{eff:{}},k)&&!S.ro)return false;if(MASTER_COLS.includes(k))return true;
+  if(k==='laws')return can(srcKindMod(r),'view');if(k==='obligations')return can(oblKindMod(R('laws',r.law)),'view');if(k==='findings')return can('fnd','view')||(r.rtype==='POA&M'&&can('poa','view'));
+  if(['risks','kris','rscen'].includes(k))return can('rsk','view')||can(riskModOf(r),'view');if(k==='docs'&&r.type==='Policy'&&can('pol','view'))return true;return !C[k].mod||can(C[k].mod,'view')}
+function gsText(v,d=0){if(v==null||typeof v==='boolean')return '';if(typeof v==='string'){const s=IX.staff[v];return s?s.name:v}if(typeof v==='number')return String(v);if(d>2)return '';return (Array.isArray(v)?v:Object.entries(v).filter(([k])=>!GS_NOKEY.has(k)).map(e=>e[1])).map(x=>gsText(x,d+1)).filter(Boolean).join(' · ')}
+const gsNorm=s=>String(s||'').normalize('NFC').toLowerCase();
+function gsIndex(k){const c=GS.idx[k],v=IDX_VER[k]||0,sv=IDX_VER.staff||0;if(c&&c.v===v&&c.sv===sv)return c.rows;const rows=[];
+  for(const r of D[k]){let t='';try{t=C[k].title(r)||''}catch(e){}const raw=gsText(r);rows.push({k,r,id:r.id,ref:r.ref||'',title:t,type:k==='laws'?({Contract:'Contract',Standard:'Standard',Policy:'Policy'})[kindOf(r)]||'Law':k==='findings'?rtypeName(r):C[k].name,raw,l:gsNorm(raw),lt:gsNorm(t),lr:gsNorm(r.ref),done:RA_DONE.test(r.status||''),up:r.updatedAt||''});
+    if(k==='findings'&&r.rtype==='POA&M')for(const m of arr(r.milestones)){const x=[m.ref,m.title,staffName(m.assignee),r.ref].filter(Boolean).join(' · ');rows.push({k,r,id:r.id,ref:m.ref||'',title:m.title||'',type:'Action',raw:x,l:gsNorm(x),lt:gsNorm(m.title),lr:gsNorm(m.ref),done:m.status==='Done',up:r.updatedAt||'',sub:'in '+(r.ref||'')})}}
+  GS.idx[k]={v,sv,rows};return rows}
+function gsPages(){const p=[['Home','home'],['My work','my'],['My records','my-records'],['Master data','md']];if(impNav())p.push(['Excel import','imp-excel'],['Reassign owners','imp-reassign']);
+  for(const id of MORDER){const M=MODS[id];if(M.hidden||!can(id,'view'))continue;p.push([M.name,id]);for(const v of M.views)if(!v[4]&&v[0]!=='overview'&&(!v[3]||v[3]()))p.push([M.name+' · '+v[1],id+'-'+v[0]])}
+  for(const a of ADMIN_VIEWS)if(a[0]==='help'||isAdmin()||(a[0]==='log'&&MORDER.some(x=>can(x,'log'))))p.push([a[1],'adm-'+a[0]]);return p}
+function gsRun(){const q=gsNorm(GS.q).trim();if(q.length<2&&!/^\d$/.test(q)){GS.res=[];GS.pages=[];GS.types=[];return}const toks=q.split(/\s+/);const m=/^([a-z]{2,6})[\s-]*0*(\d+)$/.exec(q),only=/^0*(\d+)$/.exec(q);const out=[];
+  const refNo=x=>{const y=/^([a-z]+)-0*(\d+)$/.exec(x.lr);return y&&((m&&y[1]===m[1]&&y[2]===m[2])||(only&&y[2]===only[1]))};
+  for(const k of Object.keys(C)){if(GS_SKIP.includes(k))continue;for(const x of gsIndex(k)){let s=0;if(x.lr&&x.lr===q)s=100;else if(refNo(x))s=m?95:60;else if(x.lr&&x.lr.startsWith(q))s=70;
+      if(!s){if(!toks.every(t=>x.l.includes(t)||x.lt.includes(t)||x.lr.includes(t)))continue;s=x.lt===q?65:x.lt.startsWith(q)?50:x.lt.includes(' '+q)?42:toks.every(t=>x.lt.includes(t))?34:12}
+      if(!canSeeRec(k,x.r))continue;if(x.done)s-=4;out.push({...x,s})}}
+  for(const a of D.attachments){if(a.signed||!C[a.col]||!gsNorm(a.name).includes(q))continue;const r=R(a.col,a.rid);if(r&&canSeeRec(a.col,r))out.push({k:a.col,r,id:r.id,ref:r.ref||'',title:a.name,type:'File',raw:'',lt:'',sub:'on '+(r.ref||C[a.col].title(r)),s:30,up:a.at||''})}
+  out.sort((a,b)=>b.s-a.s||(a.up<b.up?1:a.up>b.up?-1:0));GS.types=Object.entries(out.reduce((o,x)=>(o[x.type]=(o[x.type]||0)+1,o),{})).sort((a,b)=>b[1]-a[1]);if(GS.type&&!GS.types.some(t=>t[0]===GS.type))GS.type='';
+  GS.n=out.length;const f=GS.type?out.filter(x=>x.type===GS.type):out;GS.shown=f.length;GS.pages=GS.type?[]:gsPages().filter(p=>toks.every(t=>gsNorm(p[0]).includes(t))).slice(0,5);GS.res=f.slice(0,60)}
+function gsMark(s){const toks=gsNorm(GS.q).trim().split(/\s+/).filter(Boolean).map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));if(!toks.length)return esc(s);return String(s).split(new RegExp('('+toks.join('|')+')','gi')).map((p,i)=>i%2?'<mark>'+esc(p)+'</mark>':esc(p)).join('')}
+function gsSnip(x){const t=gsNorm(GS.q).trim().split(/\s+/).find(t=>!x.lt.includes(t)&&!gsNorm(x.ref).includes(t));if(!t||!x.raw)return '';const i=x.l.indexOf(t);if(i<0)return '';const a=Math.max(0,i-40);return (a?'…':'')+x.raw.slice(a,i+t.length+60).replace(/\s+/g,' ')+(i+t.length+60<x.raw.length?'…':'')}
+function gsDraw(){const el=$('#gsr');if(!el)return;const typed=GS.q.trim();let n=0;const row=(x,html)=>`<div class="gsi ${n===GS.i?'on':''}" role="option" id="gs_${n}" aria-selected="${n===GS.i}" data-i="${n++}">${html}</div>`;
+  let h=GS.types.length>1||GS.type?`<div class="chips">${[['','All',GS.n],...GS.types.slice(0,9).map(t=>[t[0],t[0],t[1]])].map(([v,l,c])=>`<span class="chip ${GS.type===v?'on':''}" data-t="${esc(v)}">${esc(l)}<span class="c">${c}</span></span>`).join('')}</div>`:'';
+  h+=GS.pages.map(p=>row(p,`<span class="pill">Page</span><span class="gst">${gsMark(p[0])}</span>`)).join('');
+  h+=GS.res.map(x=>{const sn=gsSnip(x);return row(x,`<span class="pill">${esc(x.type)}</span><span class="gst">${x.ref&&x.type!=='File'?'<span class="ref">'+gsMark(x.ref)+'</span> ':''}${gsMark(trunc(x.title,120))}${x.sub?' <span class="mut sm">'+esc(x.sub)+'</span>':''}${sn?'<span class="gsn">'+gsMark(sn)+'</span>':''}</span>${x.type!=='Action'&&x.type!=='File'&&x.r.status?pill(x.r.status):''}`)}).join('');
+  if(!n)h+=empty(typed.length<2?'Search every register':'No matches',typed.length<2?'Type a record number such as RSK-012, a name, an owner or any words in a record.':'Check the spelling or use fewer words. Only records you may open are searched.');
+  if(GS.shown>GS.res.length&&n)h+=`<div class="sm mut" style="padding:8px 10px">Showing the best ${GS.res.length} of ${GS.shown}. Add a word to narrow it down.</div>`;
+  el.innerHTML=h;$('#gsq').setAttribute('aria-activedescendant',n?'gs_'+GS.i:'');const on=$('.gsi.on',el);if(on)on.scrollIntoView({block:'nearest'})}
+function gsOpen(){if(GS.open||!S.ready||gateScreen()||MODAL)return;GS.open=true;GS.back=document.activeElement;const el=$('#gs');el.innerHTML=`<div class="gsb" role="dialog" aria-modal="true" aria-label="Search"><div class="gsh">${icon('search')}<input id="gsq" type="search" role="combobox" aria-expanded="true" aria-controls="gsr" aria-label="Search every register" placeholder="Search records, numbers, people and pages" autocomplete="off" spellcheck="false" value="${esc(GS.q)}"><button class="btn sm" id="gsx">Close</button></div><div id="gsr" role="listbox" aria-label="Results"></div></div>`;el.style.display='flex';
+  const q=$('#gsq');const run=()=>{GS.i=0;gsRun();gsDraw()};q.oninput=debounce(()=>{if(!GS.open)return;GS.q=q.value;run()},90);
+  q.onkeydown=e=>{const n=GS.pages.length+GS.res.length;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(n){GS.i=(GS.i+(e.key==='ArrowDown'?1:n-1))%n;gsDraw()}}else if(e.key==='Enter'){e.preventDefault();if(GS.q!==q.value){GS.q=q.value;run()}gsPick(GS.i)}};
+  $('#gsx').onclick=()=>gsClose();el.onclick=e=>{if(e.target===el)return gsClose();const t=e.target.closest('[data-t]');if(t){GS.type=t.dataset.t;run();q.focus();return}const i=e.target.closest('[data-i]');if(i)gsPick(+i.dataset.i)};
+  GS.type='';run();q.focus();q.select()}
+function gsClose(){GS.open=false;const el=$('#gs');el.style.display='none';el.innerHTML='';if(GS.back&&document.contains(GS.back))GS.back.focus()}
+function gsPick(i){const p=GS.pages[i];const x=p?null:GS.res[i-GS.pages.length];if(!p&&!x)return;GS.back=null;gsClose();if(p){closeDrawer();return go(p[1])}openRec(x.k,x.id)}
+addEventListener('keydown',e=>{if(GS.open&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();return gsClose()}
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){e.preventDefault();return GS.open?gsClose():gsOpen()}
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!GS.open&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||'')&&!(e.target||{}).isContentEditable){e.preventDefault();gsOpen()}},true);
+
+/* ===================== email reminders (settings and preview) ===================== */
+const REM_FREQ=[['workdays','Every working day (Monday to Friday)'],['daily','Every day'],['weekly','Every Monday']];
+const remF=()=>[F('on','Send reminder emails','yn'),F('freq','How often','sel',REM_FREQ),F('hour','Time (Bangkok)','sel',[6,7,8,9,10,12,14,16].map(h=>[String(h),pad(h)+':00'])),F('ahead','Include tasks due within (days)','num'),F('escalate','Tell unit heads when their team is overdue by (days)','num',null,{help:'0 turns this off.'}),F('titles','Show record titles in the email','yn',null,{help:'No shows record numbers only. Incidents and data subject requests never show a title.'})];
+function remUrl(){return window.EGRC_REMIND?location.href.replace(/[?#].*$/,''):''}
+function vReminders(){const s=EGRC_WORK.settings(D);const w=work();const u=ui('rem');const live=window.EGRC_REMIND;
+  PAGE.acts=btn('Save reminders','remSave()',{cls:'p'});
+  let h=live?(REM.st===undefined?(remStatus(),''):REM.st&&!REM.st.configured?banner('warn','<div class="grow"><b>The mail server is not set up yet.</b> Emails start once its details are saved in Supabase → Edge Functions → Secrets.</div>'):''):banner('info','<div class="grow"><b>Preview only.</b> This dev copy cannot send email. The live site sends these reminders once its mail server is set up.</div>');
+  h+=card('When to send','<div oninput="ui(\'rem\').draft=collect(remF(),{})">'+formBody(remF(),u.draft||{...s,on:s.on?'Yes':'No',titles:s.titles?'Yes':'No',hour:String(s.hour)})+'</div><p class="sm mut" style="margin-bottom:0">One email per person, only when something is overdue, due soon or waiting for their decision.</p>');
+  const rows=D.members.filter(m=>m.status==='active').concat(S.mem?[{id:S.me.id}]:[]).map(m=>{const st=D.staff.find(x=>x.uid===m.id);const dg=EGRC_WORK.digest(D,w.people,w.all,m.id,today(),{force:1,url:remUrl()});const some=!!EGRC_WORK.digest(D,w.people,w.all,m.id,today());return {id:m.id,name:who(m.id)||m.name||'User',mail:pres(m.id).email||m.email||'',st,dg,some}}).filter(r=>r.dg).sort(by(r=>r.name));
+  if(!rows.some(r=>r.id===u.who))u.who=(rows.find(r=>r.id===S.me.id)||rows[0]||{}).id;const cur=rows.find(r=>r.id===u.who);
+  h+=card('Who would get an email today',list('rem-l',rows,[['Person',r=>`<b>${esc(r.name)}</b><div class="xs mut">${esc(r.mail)}</div>`],['Staff record',r=>r.st?esc(r.st.name):'<span class="pill amb">Not linked</span>'],['Overdue',r=>String(r.dg.counts.late),{n:1}],['Due soon',r=>String(r.dg.counts.soon),{n:1}],['To decide',r=>String(r.dg.counts.wait),{n:1}],['Email',r=>r.some?pill('Yes','grn'):pill('Nothing to send','')],['',r=>btn('Preview',`ui('rem').who=${js(r.id)};render()`,{cls:'sm'+(r.id===u.who?' p':'')})]]),{flush:1});
+  const lost=D.staff.filter(s=>!w.people[s.uid]&&w.all.some(i=>i.staff===s.id&&workLate(i)));if(lost.length)h+=banner('warn',`<div class="grow"><b>${plural(lost.length,'person','people')} with overdue work cannot be emailed</b> because no active user account is linked to them: ${esc(lost.slice(0,8).map(s=>s.name).join(', '))}${lost.length>8?' and '+(lost.length-8)+' more':''}.</div>`);
+  if(cur)h+=card('Preview · '+cur.name,`<div class="sm" style="margin-bottom:10px"><span class="mut">Subject:</span> <b>${esc(cur.dg.subject)}</b></div><div class="mailprev" onclick="const a=event.target.closest('a');if(a){event.preventDefault();toast('Links work in the real email.')}">${cur.dg.html}</div>`,{acts:live?btn('Send me a test','remTest()',{cls:'sm'}):''});
+  if(live&&REM.st&&arr(REM.st.log).length)h+=card('Recent emails',list('rem-log',REM.st.log.map(x=>({...x,id:x.day+x.uid})),[['Day',r=>esc(fmtD(r.day))],['Person',r=>esc(who(r.uid))],['Result',r=>pill(r.status,r.status==='sent'?'grn':r.status==='failed'?'red':'')],['Detail',r=>esc(r.error||''),{cls:'wrapcell'}]]),{flush:1});
+  return h}
+const REM={st:undefined};
+async function remStatus(){if(REM.busy)return;REM.busy=1;try{REM.st=await window.EGRC_REMIND.status()}catch(e){REM.st=null;toast('Could not read the reminder status: '+(e.message||e),'bad')}REM.busy=0;render()}
+async function remTest(){try{const r=await window.EGRC_REMIND.test();toast('Test sent to '+r.to)}catch(e){toast('Not sent: '+(e.message||e),'bad')}}
+async function remSave(){const o=collect(remF(),{});const a=+o.ahead,e=+o.escalate;if(o.ahead===''||!(a>=0&&a<=60))return toast('Days ahead must be between 0 and 60.','bad');if(!(e>=0&&e<=365))return toast('Days overdue must be between 0 and 365.','bad');
+  try{await setCfg('org',{...CFG('org'),reminders:{on:o.on==='Yes',freq:o.freq||'workdays',hour:+o.hour||8,ahead:Math.round(a),escalate:Math.round(e),titles:o.titles!=='No'}},'email reminders changed');ui('rem').draft=null;render();toast('Saved')}catch(x){}}
+
 /* ===================== Help ===================== */
-ADMIN_FN.help=()=>{const G=[['Import & reassign','Download an Excel template for a register, fill it in and upload it; every change is shown before it is saved, and an import can be undone. When someone leaves or changes role, Reassign owners moves everything that names them to another person.'],['Regulatory','Add laws from the library, record screening decisions (Not applicable / Monitor with a reason) for the rest, and approve a legal register review every cycle. Thai law search uses your own iApp connector.'],['Standards & SoA','Select standards in the library. Mandatory clauses always apply; optional controls are included or excluded in the Statement of applicability, with a justification for exclusions.'],['Policy, Contract, Processes','Policies come from Document Control (type Policy). Contracts and the client DPA template create obligations. Map obligations to business processes and procedures.'],['Controls','Map each control to many obligations. Owners add evidence; reviewers accept or reject it; tests set effectiveness and the next test date.'],['Risk','Six domain modules share one register (RSK-). Score likelihood × impact (bands 1–3, 4–7, 8–14, 15–25), set appetite by domain and category, and create treatment plans (RTP-) with ACT- actions.'],['Cybersecurity Risk','IS risk assessment by the SD-ISD-03 method: score inherent, current and residual stages in the Risk assessment grid. Each IS row has its own RSK risk.'],['Regulatory Review & Assurance','Gap assessments rate obligations (compliant 100%, partial 50%). Audits and compliance reviews build checklists from controls or obligations; nonconformities raise findings automatically.'],['Remediation & POA&M','Finding (FND-) → Raise CPAR (CPR-) by grading → Create POA&M with ACT- actions. Verify effectiveness to close. Actions and Timeline show every plan.'],['Data Privacy','Data inventory of personal data items, mapped to systems and activities; ROPA register (s.39); DSARs due in 30 days (s.30); DPIAs with screening.'],['Incidents','Log incidents for reporters. Personal data breaches start a 72-hour PDPC clock (s.37(4)); record the notification before closing.'],['Third parties, Cyber, Continuity','Tier vendors and run versioned questionnaires (external vendor or internal reviewer; due diligence, periodic review, offboarding) required by tier, tracked to their valid-until date in the Assessment tracker; import scanner CSVs as summaries and raise POA&Ms; run BIAs, plans, exercises and crises.'],['Documents & Reports','Requests, check-out / check-in, approval and acknowledgements. The monthly report pack downloads as HTML (print to PDF).']];
+ADMIN_FN.help=()=>{const G=[['My work and search','My work lists every action, review, test and approval assigned to you, with the overdue ones first; My records shows everything that names you, and Team shows the units you head. Press Ctrl+K (⌘K on a Mac) or / to search every register by number, name, owner or any word.'],['Import & reassign','Download an Excel template for a register, fill it in and upload it; every change is shown before it is saved, and an import can be undone. When someone leaves or changes role, Reassign owners moves everything that names them to another person.'],['Regulatory','Add laws from the library, record screening decisions (Not applicable / Monitor with a reason) for the rest, and approve a legal register review every cycle. Thai law search uses your own iApp connector.'],['Standards & SoA','Select standards in the library. Mandatory clauses always apply; optional controls are included or excluded in the Statement of applicability, with a justification for exclusions.'],['Policy, Contract, Processes','Policies come from Document Control (type Policy). Contracts and the client DPA template create obligations. Map obligations to business processes and procedures.'],['Controls','Map each control to many obligations. Owners add evidence; reviewers accept or reject it; tests set effectiveness and the next test date.'],['Risk','Six domain modules share one register (RSK-). Score likelihood × impact (bands 1–3, 4–7, 8–14, 15–25), set appetite by domain and category, and create treatment plans (RTP-) with ACT- actions.'],['Cybersecurity Risk','IS risk assessment by the SD-ISD-03 method: score inherent, current and residual stages in the Risk assessment grid. Each IS row has its own RSK risk.'],['Regulatory Review & Assurance','Gap assessments rate obligations (compliant 100%, partial 50%). Audits and compliance reviews build checklists from controls or obligations; nonconformities raise findings automatically.'],['Remediation & POA&M','Finding (FND-) → Raise CPAR (CPR-) by grading → Create POA&M with ACT- actions. Verify effectiveness to close. Actions and Timeline show every plan.'],['Data Privacy','Data inventory of personal data items, mapped to systems and activities; ROPA register (s.39); DSARs due in 30 days (s.30); DPIAs with screening.'],['Incidents','Log incidents for reporters. Personal data breaches start a 72-hour PDPC clock (s.37(4)); record the notification before closing.'],['Third parties, Cyber, Continuity','Tier vendors and run versioned questionnaires (external vendor or internal reviewer; due diligence, periodic review, offboarding) required by tier, tracked to their valid-until date in the Assessment tracker; import scanner CSVs as summaries and raise POA&Ms; run BIAs, plans, exercises and crises.'],['Documents & Reports','Requests, check-out / check-in, approval and acknowledgements. The monthly report pack downloads as HTML (print to PDF).']];
   return '<div class="grid2">'+G.map(([t,s])=>`<div class="card"><div class="bd"><b>${esc(t)}</b><p class="sm" style="margin:6px 0 0">${esc(s)}</p></div></div>`).join('')+'</div>'+
    card('Admin handover',`<div class="tw"><table class="t"><thead><tr><th>When</th><th>Task</th></tr></thead><tbody>${[['Monthly','Run the report pack and record KRI readings (Reports). Check alerts on Home. Run the monthly Thai law change check and log changes in a register review.'],['Quarterly','Complete the access review (Users & access). Review overdue findings, actions and control tests.'],['Every review cycle','Approve the legal register review (Regulatory → Register reviews).'],['Yearly','Download a full backup and keep it. Run the archive when usage passes 60%. Review risk criteria and appetite in each risk module (Settings).'],['Joiners','Send the link, approve the access request, set module roles, link the staff record.'],['Leavers','Set status to removed in Users & access and delete their Supabase user. Move their records in Import & reassign → Reassign owners.'],['Backups','Download a full backup monthly (Data & storage). Supabase free projects pause after a week without use and have no automatic backups.']].map(r=>`<tr><td class="b nowrap">${r[0]}</td><td class="sm">${r[1]}</td></tr>`).join('')}</tbody></table></div>`,{flush:1})+
    card('Constraints',`<ul class="sm" style="margin:0;padding-left:18px;line-height:1.7"><li>Database: Supabase free plan holds 500 MB (well above the old 25,000-record limit). Keep using the archive run.</li><li>Module roles are enforced by the database: people can change records only in modules where they hold a role with more than view rights. Data subject requests and incidents are visible only to people with a Data Privacy or Incidents role.</li><li>Sign-in is by invitation only and needs an authenticator app (MFA) every time.</li><li>Every change is written to a tamper-proof audit trail that nobody, admins included, can edit or delete.</li><li>Keep whistleblowing and privileged legal matters off the platform.</li></ul>`)};
