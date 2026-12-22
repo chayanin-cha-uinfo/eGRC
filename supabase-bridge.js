@@ -195,16 +195,23 @@
    * Nextcloud in Integrations. Ids start with "gd:" or "nc:". The function holds the
    * credentials; the browser only sends the user's Supabase session. */
   const FN = () => (CFG.supabaseUrl || '').replace(/\/+$/, '') + '/functions/v1/egrc-files';
-  async function fnCall(body, isForm) {
+  const LAW_FN = () => (CFG.supabaseUrl || '').replace(/\/+$/, '') + '/functions/v1/egrc-law';
+  async function fnCall(body, isForm, url, what) {
     const { data } = await sb.auth.getSession();
     const tok = data && data.session && data.session.access_token;
     if (!tok) throw { code: 'revoked', message: 'Not signed in.' };
-    const r = await fetch(FN(), { method: 'POST', headers: Object.assign({ Authorization: 'Bearer ' + tok, apikey: CFG.supabaseKey }, isForm ? {} : { 'content-type': 'application/json' }), body: isForm ? body : JSON.stringify(body) });
-    if (!r.ok) { let m = 'File storage error ' + r.status; try { m = (await r.json()).error || m; } catch (e) {} if (r.status === 404 && /Requested function was not found/i.test(m)) m = 'The file storage server function is not deployed yet.'; throw { code: 'unknown', message: m }; }
+    const r = await fetch(url || FN(), { method: 'POST', headers: Object.assign({ Authorization: 'Bearer ' + tok, apikey: CFG.supabaseKey }, isForm ? {} : { 'content-type': 'application/json' }), body: isForm ? body : JSON.stringify(body) });
+    if (!r.ok) { let m = (what || 'File storage') + ' error ' + r.status, code = 'unknown'; try { const j = await r.json(); m = j.error || j.message || m; if (j.error && j.code) code = j.code; } catch (e) {} if (r.status === 404 && /Requested function was not found/i.test(m)) m = (what ? 'The ' + what : 'The file storage') + ' server function is not deployed yet.'; throw { code, message: m }; }
     return r;
   }
   window.EGRC_ADMIN = {
     async invite(email, name) { return (await fnCall({ action: 'invite', email, name, redirect: redirect() })).json(); }
+  };
+  /* ---------------- Thai law search (Edge Function egrc-law, holds the iApp key) ---------------- */
+  window.EGRC_LAW = {
+    secretsUrl: 'https://supabase.com/dashboard/project/' + ((/^https:\/\/([a-z0-9]+)\./.exec(CFG.supabaseUrl || '') || [])[1] || '_') + '/functions/secrets',
+    async call(tool, args) { return (await (await fnCall({ action: 'call', tool, args }, false, LAW_FN(), 'Thai law search')).json()).data; },
+    async status() { return (await fnCall({ action: 'status' }, false, LAW_FN(), 'Thai law search')).json(); }
   };
   window.EGRC_FILES = {
     async upload(provider, file, o) { const fd = new FormData(); fd.append('provider', provider); fd.append('folder', (o && o.folder) || ''); fd.append('file', file, file.name); return (await fnCall(fd, true)).json(); },
@@ -251,7 +258,7 @@
         if (name === 'user') return user;
         if (name === 'downloads') return downloads;
         if (name === 'assets') return assets;
-        return null; // mcp (iApp) is not available outside claude.ai
+        return null; // no claude.ai connectors here: iApp goes through window.EGRC_LAW
       }
     };
   }

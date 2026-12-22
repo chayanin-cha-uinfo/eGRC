@@ -74,7 +74,7 @@ If someone loses their authenticator: **Authentication → Users**, open the per
 
 - **Email limit.** Supabase's built-in email sender only sends a few emails an hour and is meant for testing. Before you invite the whole team, add your own mail service under **Authentication → Emails → SMTP Settings** (for example Resend, SendGrid or Microsoft 365).
 - **Free plan pauses.** A free Supabase project pauses after about a week with no use, and has no automatic backups. The database keeps its own nightly snapshot (the last 7, table `egrc_snapshots`) so an accidental bulk change can be undone, but that is not an off-site copy: still download a full backup monthly (Data & storage) and keep it in company storage.
-- **iApp Thai law search** works only on claude.ai, because it runs through claude.ai connectors. Everything else works here. It can be added later through a Supabase Edge Function.
+- **Thai law search (iApp)** runs through the Edge Function `egrc-law` (JWT verification off; it checks the session, MFA and the "Thai law search" right itself). Save the iApp key as the function secret `IAPP_API_KEY`, then switch iApp on in **Integrations & security**. Each search costs 0.1 IC on that iApp account.
 - **Removing someone.** Set them to Removed in Users & access, and delete their user in **Authentication → Users**.
 - **Updating the platform.** Replace `index.html` (and `basemap-th.js` if it changed) in the repository with the new version. Leave `config.js` as it is.
 
