@@ -69,6 +69,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 #tabs:empty{display:none}
 #view{flex:1;overflow:auto;padding:18px max(20px,env(safe-area-inset-right,0px)) 40px 22px;min-width:0}
 .banner{border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.trs{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line2)}.trs .grow{min-width:0}.trn{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;font-size:12px;font-weight:600}
+.pk section{margin-top:22px}.pk h3{font-size:14px;margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line)}.pk h4{font-size:13px;margin:14px 0 4px}.pk p{margin:6px 0}.pkn{white-space:pre-wrap;border-left:3px solid var(--acc);padding:2px 0 2px 12px;margin:0 0 10px}.pkm{color:var(--amb);font-size:12.5px}.pk blockquote{margin:10px 0;padding:0 0 0 12px;border-left:3px solid var(--line)}
 .banner.info{background:var(--blu-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--blu) 30%,transparent)}
 .banner.warn{background:var(--amb-soft);border:1px solid color-mix(in srgb,var(--amb) 35%,transparent)}
 .banner.bad{background:var(--red-soft);border:1px solid color-mix(in srgb,var(--red) 35%,transparent)}
@@ -310,6 +312,328 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
    changes (tv, tn). Text that is saved (activity log, history, reference numbers) must not go through TX. */
 const LANGS=['en','th'];let LANG='en';try{const l=localStorage.getItem('egrc-lang');if(LANGS.includes(l))LANG=l}catch(e){}
 const TH={__proto__:null,
+"+ Decision":"+ มติ",
+"+ Pack":"+ ชุดเอกสาร",
+"+ Statement":"+ ถ้อยแถลง",
+"9.3.2 a) Actions from previous management reviews":"9.3.2 ก) การดำเนินการจากการทบทวนครั้งก่อน",
+"9.3.2 b) Changes in external and internal issues":"9.3.2 ข) การเปลี่ยนแปลงของประเด็นภายนอกและภายใน",
+"9.3.2 c) Changes in needs and expectations of interested parties":"9.3.2 ค) การเปลี่ยนแปลงความต้องการและความคาดหวังของผู้มีส่วนได้ส่วนเสีย",
+"9.3.2 d) 1) Nonconformities and corrective actions":"9.3.2 ง) 1) ความไม่สอดคล้องและการปฏิบัติการแก้ไข",
+"9.3.2 d) 2) Monitoring and measurement results":"9.3.2 ง) 2) ผลการเฝ้าระวังและการวัดผล",
+"9.3.2 d) 3) Audit results":"9.3.2 ง) 3) ผลการตรวจประเมิน",
+"9.3.2 d) 4) Fulfilment of information security objectives":"9.3.2 ง) 4) การบรรลุวัตถุประสงค์ด้านความมั่นคงปลอดภัยสารสนเทศ",
+"9.3.2 e) Feedback from interested parties":"9.3.2 จ) ความเห็นจากผู้มีส่วนได้ส่วนเสีย",
+"9.3.2 f) Risk assessment results and treatment plan status":"9.3.2 ฉ) ผลการประเมินความเสี่ยงและสถานะแผนจัดการความเสี่ยง",
+"9.3.2 g) Opportunities for continual improvement":"9.3.2 ช) โอกาสในการปรับปรุงอย่างต่อเนื่อง",
+"9.3.3 Results of the review":"9.3.3 ผลการทบทวน",
+"A frozen pack cannot be changed.":"แก้ไขชุดเอกสารที่ตรึงแล้วไม่ได้",
+"A newer version exists: {0}.":"มีฉบับที่ใหม่กว่า: {0}",
+"A pack fills itself from the registers. Add commentary, then freeze it before the meeting: the frozen copy never changes, whatever happens in the registers later.":"ชุดเอกสารดึงข้อมูลจากทะเบียนให้เอง เพิ่มคำอธิบายแล้วตรึงก่อนการประชุม สำเนาที่ตรึงแล้วจะไม่เปลี่ยน ไม่ว่าทะเบียนจะเปลี่ยนไปอย่างไร",
+"A red reading would not reach anyone who can act on it.":"ค่าสีแดงจะไปไม่ถึงผู้ที่จัดการได้",
+"A section could not be built, so the pack cannot be frozen.":"สร้างบางส่วนไม่ได้ จึงตรึงชุดเอกสารไม่ได้",
+"Accepted risk":"ความเสี่ยงที่ยอมรับ",
+"Accepted risks":"ความเสี่ยงที่ยอมรับ",
+"Add records to this register first.":"เพิ่มรายการในทะเบียนนี้ก่อน",
+"All engagements are listed, because an engagement is not linked to a standard.":"แสดงงานตรวจสอบทุกงาน เพราะงานตรวจสอบไม่ได้เชื่อมกับมาตรฐาน",
+"An amber KRI shows as above appetite and a red KRI as outside tolerance.":"KRI สีเหลืองนับเป็นเกินระดับที่ยอมรับได้ และ KRI สีแดงนับเป็นเกินช่วงเบี่ยงเบนที่ยอมรับได้",
+"Appetite (highest residual score accepted)":"ระดับที่ยอมรับได้ (คะแนนคงเหลือสูงสุดที่ยอมรับ)",
+"Appetite statement reviews due":"ถ้อยแถลงระดับที่ยอมรับได้ที่ถึงกำหนดสอบทาน",
+"Appetite statements waiting for approval":"ถ้อยแถลงระดับที่ยอมรับได้ที่รออนุมัติ",
+"Applies to":"ใช้กับ",
+"Approval record":"บันทึกการอนุมัติ",
+"Ask a platform admin for a Reports role that can read committee packs.":"ขอบทบาทในโมดูลรายงานที่อ่านชุดเอกสารคณะกรรมการได้จากผู้ดูแลแพลตฟอร์ม",
+"Audit Committee":"คณะกรรมการตรวจสอบ",
+"Audits and compliance reviews":"การตรวจสอบและการสอบทานการปฏิบัติตาม",
+"Averse":"หลีกเลี่ยง",
+"Averse: avoid. Cautious: accept little. Balanced: accept where the benefit is clear. Seeking: accept more to reach an objective.":"หลีกเลี่ยง: ไม่รับความเสี่ยง ระมัดระวัง: รับได้เล็กน้อย สมดุล: รับได้เมื่อประโยชน์ชัดเจน เปิดรับ: รับได้มากขึ้นเพื่อบรรลุวัตถุประสงค์",
+"Awaiting approval":"รออนุมัติ",
+"Back to packs":"กลับไปที่ชุดเอกสาร",
+"Balanced":"สมดุล",
+"Before a committee meeting":"ก่อนประชุมคณะกรรมการ",
+"Board of Directors":"คณะกรรมการบริษัท",
+"Carry out the committee decision":"ดำเนินการตามมติคณะกรรมการ",
+"Cautious":"ระมัดระวัง",
+"Change to the ISMS":"การเปลี่ยนแปลง ISMS",
+"Changes in the risk register":"การเปลี่ยนแปลงในทะเบียนความเสี่ยง",
+"Check":"รายการตรวจ",
+"Checking the fingerprint…":"กำลังตรวจลายนิ้วมือดิจิทัล…",
+"Checks":"รายการตรวจ",
+"Checks with a gap":"รายการตรวจที่พบช่องว่าง",
+"Closed in the period":"ปิดในงวด",
+"Commentary":"คำอธิบาย",
+"Committee":"คณะกรรมการ",
+"Committee decision":"มติคณะกรรมการ",
+"Committee decisions":"มติคณะกรรมการ",
+"Committee decisions overdue":"มติคณะกรรมการที่เกินกำหนด",
+"Committee pack":"ชุดเอกสารคณะกรรมการ",
+"Committee packs":"ชุดเอกสารคณะกรรมการ",
+"Committee packs and decisions":"ชุดเอกสารและมติคณะกรรมการ",
+"Committee secretary":"เลขานุการคณะกรรมการ",
+"Compared with {0}.":"เปรียบเทียบกับ {0}",
+"Complete":"ครบถ้วน",
+"Compliance coverage":"ความครอบคลุมด้านการปฏิบัติตาม",
+"Continuity and crises":"ความต่อเนื่องและภาวะวิกฤต",
+"Control not mapped back":"มาตรการควบคุมไม่ได้เชื่อมกลับ",
+"Controls and testing":"มาตรการควบคุมและการทดสอบ",
+"Controls linked to no obligation and no risk":"มาตรการควบคุมที่ไม่เชื่อมกับข้อผูกพันหรือความเสี่ยงใด",
+"Controls named on an obligation but not mapped to it":"มาตรการควบคุมที่ระบุไว้ในข้อผูกพันแต่ไม่ได้เชื่อมกลับ",
+"Controls rated not effective":"มาตรการควบคุมที่ประเมินว่าไม่มีประสิทธิผล",
+"Correct the appetite statement":"แก้ไขถ้อยแถลงระดับที่ยอมรับได้",
+"Coverage does not count them. Open the control and add the obligation.":"หน้าความครอบคลุมไม่นับรายการเหล่านี้ เปิดมาตรการควบคุมแล้วเพิ่มข้อผูกพัน",
+"Coverage of ISO/IEC 27000 family requirements":"ความครอบคลุมข้อกำหนดในชุดมาตรฐาน ISO/IEC 27000",
+"Create a pack for the Audit Committee, the Risk Committee or the ISMS management review.":"สร้างชุดเอกสารสำหรับคณะกรรมการตรวจสอบ คณะกรรมการบริหารความเสี่ยง หรือการทบทวน ISMS โดยฝ่ายบริหาร",
+"Decision or action":"มติหรือการดำเนินการ",
+"Decisions":"มติ",
+"Decisions from earlier meetings":"มติจากการประชุมก่อนหน้า",
+"Decisions of this meeting":"มติของการประชุมครั้งนี้",
+"Decisions recorded after the meeting are kept with this pack.":"มติที่บันทึกหลังการประชุมจะเก็บไว้กับชุดเอกสารนี้",
+"Describe changes that affect the ISMS: the organisation, technology, threats, laws.":"อธิบายการเปลี่ยนแปลงที่กระทบ ISMS เช่น องค์กร เทคโนโลยี ภัยคุกคาม กฎหมาย",
+"Describe new or changed requirements from customers, regulators, staff and suppliers.":"อธิบายความต้องการใหม่หรือที่เปลี่ยนไปของลูกค้า หน่วยงานกำกับ พนักงาน และผู้ให้บริการ",
+"Download (HTML)":"ดาวน์โหลด (HTML)",
+"Download a full backup and keep it. Run the archive when usage passes 60%. Review the risk criteria in each risk module (Settings) and the appetite statements (All risks → Risk appetite).":"ดาวน์โหลดข้อมูลสำรองทั้งหมดและเก็บไว้ จัดเก็บถาวรเมื่อใช้งานเกิน 60% สอบทานเกณฑ์ความเสี่ยงในแต่ละโมดูล (การตั้งค่า) และถ้อยแถลงระดับที่ยอมรับได้ (ความเสี่ยงทั้งหมด → ระดับที่ยอมรับได้)",
+"Draft.":"ฉบับร่าง",
+"Draft. Not frozen.":"ฉบับร่าง ยังไม่ได้ตรึง",
+"Each row follows one record through the registers: the obligation, the controls that meet it, their tests and evidence, the risks they reduce, the findings raised and the actions that fix them. Open a row to see the full chain.":"แต่ละแถวติดตามรายการหนึ่งผ่านทุกทะเบียน ตั้งแต่ข้อผูกพัน มาตรการควบคุมที่รองรับ การทดสอบและหลักฐาน ความเสี่ยงที่ลดได้ ข้อตรวจพบ ไปจนถึงการดำเนินการแก้ไข เปิดแถวเพื่อดูสายเชื่อมโยงทั้งหมด",
+"Earlier versions":"ฉบับก่อนหน้า",
+"Either a link is missing or the control is not needed.":"อาจขาดการเชื่อมโยง หรือไม่จำเป็นต้องมีมาตรการนี้",
+"Everyone who can open the platform can read this text.":"ทุกคนที่เข้าแพลตฟอร์มได้จะอ่านข้อความนี้ได้",
+"Executive Committee":"คณะกรรมการบริหาร",
+"Finding without a plan":"ข้อตรวจพบที่ไม่มีแผน",
+"Findings and corrective actions":"ข้อตรวจพบและการปฏิบัติการแก้ไข",
+"Freeze":"ตรึง",
+"Freeze packs":"ตรึงชุดเอกสาร",
+"Freeze {0}?":"ตรึง {0} หรือไม่",
+"Frozen":"ตรึงแล้ว",
+"Frozen on {0} by {1}.":"ตรึงเมื่อ {0} โดย {1}",
+"Frozen on {0}. Fingerprint (SHA-256): {1}":"ตรึงเมื่อ {0} ลายนิ้วมือดิจิทัล (SHA-256): {1}",
+"Gaps":"ช่องว่าง",
+"Gaps in the registers":"ช่องว่างในทะเบียน",
+"Gaps:":"ช่องว่าง:",
+"Highest":"สูงสุด",
+"ISMS management review":"การทบทวน ISMS โดยฝ่ายบริหาร",
+"ISMS scope in this pack: records linked to ISO/IEC 27000 family requirements, the Cybersecurity Risk domain, and findings from vulnerability scans and pen tests.":"ขอบเขต ISMS ในชุดเอกสารนี้: รายการที่เชื่อมกับข้อกำหนดในชุดมาตรฐาน ISO/IEC 27000 ความเสี่ยงด้านไซเบอร์ และข้อตรวจพบจากการสแกนช่องโหว่และการทดสอบเจาะระบบ",
+"Implemented controls":"มาตรการควบคุมที่นำไปปฏิบัติแล้ว",
+"Implemented controls without a signed-off test of operation":"มาตรการที่นำไปปฏิบัติแล้วแต่ไม่มีผลทดสอบการปฏิบัติที่ลงนามรับรอง",
+"Implemented controls without current evidence":"มาตรการที่นำไปปฏิบัติแล้วแต่ไม่มีหลักฐานปัจจุบัน",
+"Improvement":"การปรับปรุง",
+"Incidents and regulatory reports":"เหตุการณ์และการรายงานต่อหน่วยงานกำกับ",
+"Incidents are listed by number only. Titles are left out because they can name people.":"แสดงเหตุการณ์ด้วยเลขที่เท่านั้น ไม่แสดงชื่อเรื่องเพราะอาจระบุตัวบุคคล",
+"Incidents in the period":"เหตุการณ์ในงวด",
+"It was changed after it was frozen. Ask a platform admin to check the activity log and a backup.":"เนื้อหาถูกแก้ไขหลังจากตรึงแล้ว ขอให้ผู้ดูแลแพลตฟอร์มตรวจบันทึกกิจกรรมและข้อมูลสำรอง",
+"Its limits stop applying at once. The record and its approval are kept.":"เกณฑ์จะหยุดใช้ทันที รายการและบันทึกการอนุมัติยังเก็บไว้",
+"KRI limits changed since the approval.":"เกณฑ์ KRI เปลี่ยนไปหลังการอนุมัติ",
+"KRI readings now":"ค่า KRI ขณะนี้",
+"KRIs at red":"KRI สีแดง",
+"KRIs linked to no risk and no appetite statement":"KRI ที่ไม่เชื่อมกับความเสี่ยงหรือถ้อยแถลงใด",
+"KRIs red / amber":"KRI แดง / เหลือง",
+"Last pack":"ชุดก่อนหน้า",
+"Last pack: figures of {0}.":"ชุดก่อนหน้า: ตัวเลข ณ {0}",
+"Leave blank for the whole domain.":"เว้นว่างไว้หากใช้กับทั้งด้าน",
+"Left blank, it is set to 12 months after approval.":"หากเว้นว่าง จะตั้งเป็น 12 เดือนหลังอนุมัติ",
+"Left blank, it is set to 12 months after the meeting.":"หากเว้นว่าง จะตั้งเป็น 12 เดือนหลังการประชุม",
+"Left out, because you have no access: {0}.":"ไม่รวมไว้เพราะคุณไม่มีสิทธิ์เข้าถึง: {0}",
+"Limits":"เกณฑ์",
+"Linked to nothing":"ไม่เชื่อมกับรายการใด",
+"Load draft statements":"โหลดร่างถ้อยแถลง",
+"Load seven draft statements to edit, or write your own. A committee approves them, and only then do they apply.":"โหลดร่างถ้อยแถลง 7 ฉบับมาแก้ไข หรือเขียนเอง จะมีผลใช้เมื่อคณะกรรมการอนุมัติแล้วเท่านั้น",
+"Measure":"ตัววัด",
+"Meeting date":"วันที่ประชุม",
+"Minutes reference":"เลขที่รายงานการประชุม",
+"Name of the body":"ชื่อคณะ",
+"No access to committee packs":"ไม่มีสิทธิ์อ่านชุดเอกสารคณะกรรมการ",
+"No access to this register":"ไม่มีสิทธิ์เข้าถึงทะเบียนนี้",
+"No actions.":"ไม่มีการดำเนินการ",
+"No appetite statements yet":"ยังไม่มีถ้อยแถลงระดับที่ยอมรับได้",
+"No commentary yet in: {0}.":"ยังไม่มีคำอธิบายใน: {0}",
+"No control.":"ไม่มีมาตรการควบคุม",
+"No current evidence":"ไม่มีหลักฐานปัจจุบัน",
+"No decisions here":"ไม่มีมติในรายการนี้",
+"No findings.":"ไม่มีข้อตรวจพบ",
+"No link is missing in this chain.":"สายเชื่อมโยงนี้ครบถ้วน",
+"No one has confirmed that the control works in practice.":"ยังไม่มีผู้ยืนยันว่ามาตรการได้ผลจริง",
+"No packs yet":"ยังไม่มีชุดเอกสาร",
+"No reading":"ไม่มีค่า",
+"No risk score changes.":"คะแนนความเสี่ยงไม่เปลี่ยน",
+"No signed-off test":"ไม่มีผลทดสอบที่ลงนามรับรอง",
+"No statement is approved yet, so the numbers in each module's Settings still apply (9 where none is set). Statements change nothing until their approval is recorded.":"ยังไม่มีถ้อยแถลงที่อนุมัติ จึงยังใช้ตัวเลขในหน้าการตั้งค่าของแต่ละโมดูล (ใช้ 9 หากไม่ได้ตั้งไว้) ถ้อยแถลงจะไม่มีผลจนกว่าจะบันทึกการอนุมัติ",
+"No tests or evidence.":"ไม่มีการทดสอบหรือหลักฐาน",
+"Nobody can show how the obligation is met.":"ไม่มีใครแสดงได้ว่าปฏิบัติตามข้อผูกพันอย่างไร",
+"Nobody has committed to a fix.":"ยังไม่มีผู้รับแก้ไข",
+"None approved":"ยังไม่มีที่อนุมัติ",
+"None recorded yet. You can add decisions after the pack is frozen; they do not change it.":"ยังไม่มีมติ เพิ่มมติได้หลังตรึงชุดเอกสารโดยไม่กระทบเนื้อหา",
+"Not in force yet. If this statement is approved:":"ยังไม่มีผลใช้ หากอนุมัติถ้อยแถลงนี้:",
+"Not included: the person who prepared this pack has no access to {0}.":"ไม่รวมไว้: ผู้จัดทำชุดเอกสารไม่มีสิทธิ์เข้าถึง {0}",
+"Not linked to a risk.":"ไม่เชื่อมกับความเสี่ยง",
+"Not linked to an obligation.":"ไม่เชื่อมกับข้อผูกพัน",
+"Not mapped back":"ไม่ได้เชื่อมกลับ",
+"Nothing is recorded that reduces the risk.":"ไม่มีบันทึกสิ่งที่ช่วยลดความเสี่ยง",
+"Nothing to fix here.":"ไม่มีรายการที่ต้องแก้ไข",
+"Nothing to trace yet":"ยังไม่มีรายการให้ติดตาม",
+"Now":"ขณะนี้",
+"Obligations backed by an implemented control (%)":"ข้อผูกพันที่มีมาตรการนำไปปฏิบัติแล้วรองรับ (%)",
+"Obligations with current evidence (%)":"ข้อผูกพันที่มีหลักฐานปัจจุบัน (%)",
+"Obligations with no control":"ข้อผูกพันที่ไม่มีมาตรการควบคุม",
+"Open critical and high findings":"ข้อตรวจพบระดับวิกฤตและสูงที่เปิดอยู่",
+"Open findings linked to no obligation, control or risk":"ข้อตรวจพบที่เปิดอยู่ซึ่งไม่เชื่อมกับข้อผูกพัน มาตรการ หรือความเสี่ยง",
+"Open findings without a CPAR or action plan":"ข้อตรวจพบที่เปิดอยู่ซึ่งไม่มี CPAR หรือแผนดำเนินการ",
+"Open pack":"เปิดชุดเอกสาร",
+"Open risks with no control":"ความเสี่ยงที่เปิดอยู่ซึ่งไม่มีมาตรการควบคุม",
+"Other versions":"ฉบับอื่น",
+"Outside tolerance":"เกินช่วงเบี่ยงเบนที่ยอมรับได้",
+"Overdue findings":"ข้อตรวจพบที่เกินกำหนด",
+"Overdue, and critical or high":"เกินกำหนด และระดับวิกฤตหรือสูง",
+"Ownership and review":"ผู้รับผิดชอบและการสอบทาน",
+"Pack":"ชุดเอกสาร",
+"Pack frozen":"ตรึงชุดเอกสารแล้ว",
+"Packs":"ชุดเอกสาร",
+"Performed on":"วันที่ทดสอบ",
+"Period from":"งวดตั้งแต่",
+"Period to":"งวดถึง",
+"Position":"สถานะเทียบเกณฑ์",
+"Position against appetite":"สถานะเทียบกับระดับที่ยอมรับได้",
+"Position against risk appetite":"สถานะเทียบกับระดับความเสี่ยงที่ยอมรับได้",
+"Prepare packs and record decisions":"จัดทำชุดเอกสารและบันทึกมติ",
+"Prepare the committee pack, write the commentary and freeze it (Reports → Committee packs). Record the decisions afterwards.":"จัดทำชุดเอกสาร เขียนคำอธิบาย แล้วตรึง (รายงาน → ชุดเอกสารคณะกรรมการ) จากนั้นบันทึกมติหลังการประชุม",
+"Prepared by":"จัดทำโดย",
+"Prepared by {0}.":"จัดทำโดย {0}",
+"Progress note":"บันทึกความคืบหน้า",
+"Propose improvements for the review to decide on.":"เสนอการปรับปรุงให้ที่ประชุมพิจารณา",
+"Raised in the period":"พบในงวด",
+"Read committee packs":"อ่านชุดเอกสารคณะกรรมการ",
+"Record approval":"บันทึกการอนุมัติ",
+"Record approval · {0}":"บันทึกการอนุมัติ · {0}",
+"Record the approval of the appetite statement":"บันทึกการอนุมัติถ้อยแถลงระดับที่ยอมรับได้",
+"Record what a committee decided, who does it and by when. Open ones come back in the next pack.":"บันทึกมติ ผู้ดำเนินการ และกำหนดเสร็จ มติที่ยังเปิดอยู่จะแสดงในชุดเอกสารถัดไป",
+"Recorded by":"บันทึกโดย",
+"Records that point to a deleted record":"รายการที่ชี้ไปยังรายการที่ลบแล้ว",
+"Records to fix":"รายการที่ต้องแก้ไข",
+"Register gaps":"ช่องว่างในทะเบียน",
+"Registers as they stood on {0}. Words such as \"in the period\" use the dates above.":"ข้อมูลในทะเบียน ณ {0} คำว่า \"ในงวด\" หมายถึงช่วงวันที่ข้างต้น",
+"Replaced":"มีฉบับใหม่แทน",
+"Residual risk is outside tolerance.":"ความเสี่ยงคงเหลือเกินช่วงเบี่ยงเบนที่ยอมรับได้",
+"Residual score changed since the last pack":"คะแนนคงเหลือที่เปลี่ยนจากชุดก่อนหน้า",
+"Returned: {0}":"ส่งกลับ: {0}",
+"Review the appetite statement":"สอบทานถ้อยแถลงระดับที่ยอมรับได้",
+"Risk Committee":"คณะกรรมการบริหารความเสี่ยง",
+"Risk above appetite without a plan":"ความเสี่ยงเกินระดับที่ยอมรับได้และไม่มีแผน",
+"Risk appetite":"ระดับที่ยอมรับได้",
+"Risk appetite statement":"ถ้อยแถลงระดับความเสี่ยงที่ยอมรับได้",
+"Risk appetite statements":"ถ้อยแถลงระดับความเสี่ยงที่ยอมรับได้",
+"Risk appetite: {0}":"ระดับความเสี่ยงที่ยอมรับได้: {0}",
+"Risk domains without an approved appetite statement":"ด้านความเสี่ยงที่ยังไม่มีถ้อยแถลงที่อนุมัติ",
+"Risks above appetite":"ความเสี่ยงเกินระดับที่ยอมรับได้",
+"Risks above this score need a decision. Score = likelihood × impact, 1 to 25.":"ความเสี่ยงที่สูงกว่าคะแนนนี้ต้องมีการตัดสินใจ คะแนน = โอกาสเกิด × ผลกระทบ 1 ถึง 25",
+"Risks from the IS risk assessment keep their own acceptance level, {0}. This statement says {1}. Change the level in Cybersecurity Risk → Settings if they should match.":"ความเสี่ยงจากการประเมินความเสี่ยง IS ใช้ระดับการยอมรับของตนเอง คือ {0} ส่วนถ้อยแถลงนี้ระบุ {1} หากต้องการให้ตรงกัน ให้แก้ที่ความเสี่ยงทางไซเบอร์ → การตั้งค่า",
+"Risks outside appetite and accepted risks":"ความเสี่ยงเกินเกณฑ์และความเสี่ยงที่ยอมรับ",
+"Risks outside tolerance":"ความเสี่ยงเกินช่วงเบี่ยงเบนที่ยอมรับได้",
+"Risks that need a treatment plan":"ความเสี่ยงที่ต้องมีแผนจัดการ",
+"Scopes with an approved statement":"ขอบเขตที่มีถ้อยแถลงอนุมัติแล้ว",
+"Score changes will show here once an earlier pack for this committee has been frozen.":"การเปลี่ยนคะแนนจะแสดงเมื่อมีชุดเอกสารก่อนหน้าของคณะกรรมการนี้ที่ตรึงแล้ว",
+"Search statements":"ค้นหาถ้อยแถลง",
+"Seeking":"เปิดรับ",
+"Six domain modules share one register (RSK-). Score likelihood × impact (bands 1–3, 4–7, 8–14, 15–25), record approved appetite statements with a tolerance (All risks → Risk appetite), and create treatment plans (RTP-) with ACT- actions.":"โมดูลความเสี่ยงหกด้านใช้ทะเบียนเดียวกัน (RSK-) ให้คะแนนโอกาสเกิด × ผลกระทบ (ช่วง 1–3, 4–7, 8–14, 15–25) บันทึกถ้อยแถลงระดับที่ยอมรับได้ที่อนุมัติแล้วพร้อมช่วงเบี่ยงเบน (ความเสี่ยงทั้งหมด → ระดับที่ยอมรับได้) แล้วสร้างแผนจัดการความเสี่ยง (RTP-) ที่มีการดำเนินการ ACT-",
+"Stance":"ท่าที",
+"Start from {0}":"เริ่มจาก{0}",
+"State the decisions on improvement and any changes needed to the ISMS. Record each action as a decision.":"ระบุมติเรื่องการปรับปรุงและการเปลี่ยนแปลง ISMS ที่จำเป็น และบันทึกแต่ละการดำเนินการเป็นมติ",
+"Statement":"ถ้อยแถลง",
+"Statements":"ถ้อยแถลง",
+"Submitted for approval":"ส่งขออนุมัติแล้ว",
+"Summarise feedback from customers, regulators, staff and suppliers.":"สรุปความเห็นจากลูกค้า หน่วยงานกำกับ พนักงาน และผู้ให้บริการ",
+"Superseded":"ถูกแทนที่แล้ว",
+"Tests and evidence":"การทดสอบและหลักฐาน",
+"Tests signed off":"การทดสอบที่ลงนามรับรองแล้ว",
+"The approved statement sets the domain level. A category number here counts only when it is lower.":"ถ้อยแถลงที่อนุมัติแล้วกำหนดระดับของด้านนี้ ตัวเลขของหมวดหมู่จะใช้เมื่อต่ำกว่าเท่านั้น",
+"The content does not match its fingerprint.":"เนื้อหาไม่ตรงกับลายนิ้วมือดิจิทัล",
+"The content is stored as it is now and cannot be changed afterwards. To correct it, make a new version.":"ระบบจะเก็บเนื้อหาตามที่เป็นอยู่ขณะนี้และแก้ไขภายหลังไม่ได้ หากต้องแก้ไข ให้สร้างฉบับใหม่",
+"The content matches its fingerprint {0}.":"เนื้อหาตรงกับลายนิ้วมือดิจิทัล {0}",
+"The control is claimed but there is nothing to show an auditor.":"ระบุว่ามีมาตรการ แต่ไม่มีสิ่งแสดงต่อผู้ตรวจสอบ",
+"The draft and its commentary are removed.":"ร่างและคำอธิบายจะถูกลบ",
+"The effect on compliance and risk is not visible.":"มองไม่เห็นผลต่อการปฏิบัติตามและความเสี่ยง",
+"The figures are live and change with the registers until you freeze the pack.":"ตัวเลขเป็นข้อมูลปัจจุบันและเปลี่ยนตามทะเบียนจนกว่าจะตรึงชุดเอกสาร",
+"The limit in use was set in the app, not by a committee.":"เกณฑ์ที่ใช้อยู่ตั้งในแอป ไม่ได้มาจากคณะกรรมการ",
+"The link shows as missing. Open the record and pick another one.":"การเชื่อมโยงแสดงว่าหายไป เปิดรายการแล้วเลือกใหม่",
+"The meeting date is in the future.":"วันที่ประชุมเป็นวันในอนาคต",
+"The number of the minutes or resolution. Attach the signed copy to the statement.":"เลขที่รายงานการประชุมหรือมติ แนบสำเนาที่ลงนามไว้กับถ้อยแถลง",
+"The period ends before it starts.":"วันสิ้นงวดอยู่ก่อนวันเริ่มงวด",
+"The platform holds no register of objectives. State each objective and whether it was met.":"แพลตฟอร์มไม่มีทะเบียนวัตถุประสงค์ โปรดระบุวัตถุประสงค์แต่ละข้อและผลการบรรลุ",
+"The review was due on {0}.":"ครบกำหนดสอบทานเมื่อ {0}",
+"The risk is above appetite or marked Mitigate, and no plan is open.":"ความเสี่ยงเกินระดับที่ยอมรับได้หรือเลือกลดความเสี่ยงไว้ แต่ไม่มีแผนที่เปิดอยู่",
+"The same as the appetite or higher. A risk above this score is outside tolerance.":"เท่ากับหรือสูงกว่าระดับที่ยอมรับได้ ความเสี่ยงที่สูงกว่าคะแนนนี้ถือว่าเกินช่วงเบี่ยงเบน",
+"The stored content of this pack cannot be read.":"อ่านเนื้อหาที่เก็บไว้ของชุดเอกสารนี้ไม่ได้",
+"The tolerance cannot be lower than the appetite.":"ช่วงเบี่ยงเบนต้องไม่ต่ำกว่าระดับที่ยอมรับได้",
+"This browser cannot make the fingerprint, so the pack was not frozen.":"เบราว์เซอร์นี้สร้างลายนิ้วมือดิจิทัลไม่ได้ จึงยังไม่ได้ตรึงชุดเอกสาร",
+"This obligation is out of scope, so no control is expected.":"ข้อผูกพันนี้อยู่นอกขอบเขต จึงไม่ต้องมีมาตรการควบคุม",
+"This pack is already frozen.":"ชุดเอกสารนี้ตรึงแล้ว",
+"This pack is still being prepared":"ชุดเอกสารนี้กำลังจัดทำอยู่",
+"This section could not be drawn.":"แสดงส่วนนี้ไม่ได้",
+"This statement was already decided.":"มีการตัดสินใจเกี่ยวกับถ้อยแถลงนี้แล้ว",
+"Tolerance":"ช่วงเบี่ยงเบนที่ยอมรับได้",
+"Tolerance (score that must be reported)":"ช่วงเบี่ยงเบนที่ยอมรับได้ (คะแนนที่ต้องรายงาน)",
+"Top risks":"ความเสี่ยงสำคัญ",
+"Trace":"ติดตามความเชื่อมโยง",
+"Trace · {0}":"ติดตามความเชื่อมโยง · {0}",
+"Traceability":"การตรวจสอบย้อนกลับ",
+"Traceability follows each obligation, control, risk or finding from end to end. Register gaps lists what nothing is linked to. Committee packs fill themselves for the Audit Committee, the Risk Committee and the ISMS management review; freeze a pack before the meeting and record the decisions after it.":"การตรวจสอบย้อนกลับติดตามข้อผูกพัน มาตรการ ความเสี่ยง หรือข้อตรวจพบตั้งแต่ต้นจนจบ ช่องว่างในทะเบียนแสดงรายการที่ขาดการเชื่อมโยง ชุดเอกสารคณะกรรมการดึงข้อมูลให้เองสำหรับคณะกรรมการตรวจสอบ คณะกรรมการบริหารความเสี่ยง และการทบทวน ISMS โดยฝ่ายบริหาร ตรึงชุดเอกสารก่อนประชุมและบันทึกมติหลังประชุม",
+"Update progress":"อัปเดตความคืบหน้า",
+"Use whole numbers for the scores.":"ใช้จำนวนเต็มสำหรับคะแนน",
+"Version {0}":"ฉบับที่ {0}",
+"What changes when you approve":"สิ่งที่จะเปลี่ยนเมื่ออนุมัติ",
+"What needs to change":"สิ่งที่ต้องแก้ไข",
+"What the organisation will and will not accept, in plain words":"สิ่งที่องค์กรยอมรับและไม่ยอมรับ เขียนให้เข้าใจง่าย",
+"What was tested":"สิ่งที่ทดสอบ",
+"Whole organisation":"ทั้งองค์กร",
+"Why it matters":"เหตุใดจึงสำคัญ",
+"With a gap":"มีช่องว่าง",
+"Withdraw statement":"ยกเลิกการใช้",
+"Withdraw {0}":"ยกเลิกการใช้ {0}",
+"Within appetite":"อยู่ในระดับที่ยอมรับได้",
+"Write commentary":"เขียนคำอธิบาย",
+"You can read it once it is frozen.":"อ่านได้เมื่อตรึงแล้ว",
+"You have no access to this record":"คุณไม่มีสิทธิ์เข้าถึงรายการนี้",
+"and {0} more":"และอีก {0} รายการ",
+"draft statement":"ร่างถ้อยแถลง",
+"meeting {0}":"ประชุม {0}",
+"of {0}":"จาก {0}",
+"risk appetite statement":"ถ้อยแถลงระดับความเสี่ยงที่ยอมรับได้",
+"set by {0}":"กำหนดโดย {0}",
+"tolerance {0}":"ช่วงเบี่ยงเบน {0}",
+"uses {0}":"ใช้ {0}",
+"you added this evidence, so you cannot review it.":"คุณเป็นผู้เพิ่มหลักฐานนี้ จึงสอบทานเองไม่ได้",
+"you are the assessor, so you cannot sign this assessment off.":"คุณเป็นผู้ประเมิน จึงลงนามรับรองการประเมินนี้เองไม่ได้",
+"you asked for this change or own the record, so you cannot decide it.":"คุณเป็นผู้ขอเปลี่ยนหรือเป็นผู้รับผิดชอบรายการนี้ จึงตัดสินใจเองไม่ได้",
+"you did this test, so you cannot sign it off.":"คุณเป็นผู้ทดสอบ จึงลงนามรับรองเองไม่ได้",
+"you own this record, so you cannot verify it.":"คุณเป็นผู้รับผิดชอบรายการนี้ จึงทวนสอบเองไม่ได้",
+"you requested this risk acceptance, so you cannot decide it.":"คุณเป็นผู้ขอยอมรับความเสี่ยงนี้ จึงตัดสินใจเองไม่ได้",
+"you submitted this statement, so you cannot record its approval.":"คุณเป็นผู้ส่งถ้อยแถลงนี้ จึงบันทึกการอนุมัติเองไม่ได้",
+"you wrote this version, so you cannot approve it.":"คุณเป็นผู้เขียนฉบับนี้ จึงอนุมัติเองไม่ได้",
+"{0} audits and reviews open or closed in the period.":"การตรวจสอบและสอบทาน {0} งานที่เปิดอยู่หรือปิดในงวด",
+"{0} controls, {1} implemented, {2} rated effective, {3} rated not effective.":"มาตรการควบคุม {0} รายการ นำไปปฏิบัติแล้ว {1} มีประสิทธิผล {2} ไม่มีประสิทธิผล {3}",
+"{0} crises active or opened in the period. {1} exercises held. {2} continuity plans are overdue for an exercise.":"ภาวะวิกฤตที่ดำเนินอยู่หรือเกิดในงวด {0} ครั้ง ซ้อมแผน {1} ครั้ง แผนความต่อเนื่องที่เกินกำหนดซ้อม {2} แผน",
+"{0} critical or high processes have no approved BIA.":"กระบวนการระดับวิกฤตหรือสูง {0} กระบวนการยังไม่มี BIA ที่อนุมัติ",
+"{0} critical or high third parties, {1} due for assessment.":"บุคคลภายนอกระดับวิกฤตหรือสูง {0} ราย ถึงกำหนดประเมิน {1} ราย",
+"{0} customer contract requirements were added in the period.":"เพิ่มข้อกำหนดในสัญญาลูกค้า {0} ข้อในงวด",
+"{0} findings came from customers, regulators or certification bodies in the period.":"ข้อตรวจพบ {0} รายการมาจากผู้ตรวจสอบภายนอก หน่วยงานกำกับ หรือหน่วยรับรองในงวด",
+"{0} findings raised by audits and reviews in the period.":"ข้อตรวจพบ {0} รายการจากการตรวจสอบและสอบทานในงวด",
+"{0} incidents reported in the period, {1} still open. {2} reports to regulators or customers were due, {3} late.":"รายงานเหตุการณ์ {0} รายการในงวด ยังเปิดอยู่ {1} ต้องรายงานต่อหน่วยงานกำกับหรือลูกค้า {2} ล่าช้า {3}",
+"{0} is already being prepared for the same scope.":"{0} กำลังจัดทำสำหรับขอบเขตเดียวกันอยู่แล้ว",
+"{0} laws and standards were added to the registers in the period.":"เพิ่มกฎหมายและมาตรฐาน {0} รายการในทะเบียนในงวด",
+"{0} more are in the register.":"ยังมีอีก {0} รายการในทะเบียน",
+"{0} of {1} tested":"ทดสอบแล้ว {0} จาก {1}",
+"{0} of {1} with evidence":"มีหลักฐาน {0} จาก {1}",
+"{0} open decisions and actions, {1} overdue, {2} finished in the period.":"มติและการดำเนินการที่เปิดอยู่ {0} เกินกำหนด {1} เสร็จในงวด {2}",
+"{0} open opportunities for improvement (AFI).":"โอกาสในการปรับปรุง (AFI) ที่เปิดอยู่ {0} รายการ",
+"{0} open risks: {1} above appetite, {2} outside tolerance, {3} need a treatment plan.":"ความเสี่ยงที่เปิดอยู่ {0} รายการ: เกินระดับที่ยอมรับได้ {1} เกินช่วงเบี่ยงเบน {2} ต้องมีแผนจัดการ {3}",
+"{0} open treatment plans, {1} overdue. {2} of {3} actions are done.":"แผนจัดการความเสี่ยงที่เปิดอยู่ {0} แผน เกินกำหนด {1} การดำเนินการเสร็จ {2} จาก {3}",
+"{0} pack":"ชุดเอกสาร{0}",
+"{0} raised and {1} closed in the period. {2} open, {3} overdue, {4} repeat findings, {5} with an extended due date.":"พบใหม่ {0} และปิด {1} ในงวด เปิดอยู่ {2} เกินกำหนด {3} ข้อตรวจพบซ้ำ {4} เลื่อนวันครบกำหนด {5}",
+"{0} risk acceptances are in force. {1} end within 90 days.":"การยอมรับความเสี่ยงที่มีผลอยู่ {0} รายการ สิ้นสุดภายใน 90 วัน {1} รายการ",
+"{0} risks added and {1} closed in the period.":"เพิ่มความเสี่ยง {0} และปิด {1} ในงวด",
+"{0} tests signed off for the period. {1} tests overdue. {2} implemented controls have no signed-off test of operation and {3} have no current evidence.":"การทดสอบที่ลงนามรับรองในงวด {0} เกินกำหนดทดสอบ {1} มาตรการที่นำไปปฏิบัติแล้วแต่ไม่มีผลทดสอบการปฏิบัติที่ลงนามรับรอง {2} และไม่มีหลักฐานปัจจุบัน {3}",
+"{0} would be outside tolerance":"{0} จะเกินช่วงเบี่ยงเบนที่ยอมรับได้",
+"{0} would come back within appetite":"{0} จะกลับมาอยู่ในระดับที่ยอมรับได้",
+"{0} would go above appetite":"{0} จะเกินระดับที่ยอมรับได้",
+"{0}: approved amber {1}, red {2}; now amber {3}, red {4}":"{0}: อนุมัติที่เหลือง {1} แดง {2} ขณะนี้เหลือง {3} แดง {4}",
+"{0}: deleted":"{0}: ถูกลบแล้ว",
 "\"Other\" cannot be removed.":"ลบ \"Other\" (อื่น ๆ) ไม่ได้",
 "% obligations with no implemented control":"% ข้อผูกพันที่ไม่มีมาตรการควบคุมที่นำไปปฏิบัติ",
 "(Supabase Storage in production)":"(Supabase Storage ในระบบใช้งานจริง)",
@@ -4327,6 +4651,7 @@ col('aitems','modules/asr/items',{name:'Checklist item',mod:'asr'});
 // risk
 col('risks','modules/rsk/risks',{name:'Risk',pfx:'RSK',mod:'rsk'});
 col('kris','modules/rsk/kris',{name:'KRI',pfx:'KRI',mod:'rsk'});
+col('appet','modules/rsk/appetite',{name:'Risk appetite statement',pfx:'RAS',mod:'rsk'});
 col('isrows','modules/rsk/isrows',{name:'Cybersecurity risk (asset × scenario)',mod:'csrm',title:r=>(r.rsid||'')+' · '+(r.unit||'')});
 col('rscen','modules/rsk/scenarios',{name:'Risk scenario',pfx:'RSID',mod:'rsk',title:r=>r.scenario||''});
 col('isscen','modules/rsk/isscen',{name:'Risk scenario (IS)',mod:'csrm',title:r=>r.scenario||r.threat||''});
@@ -4340,6 +4665,9 @@ col('bia','modules/bcm/bia',{name:'Business impact analysis',pfx:'BIA',mod:'bcm'
 col('bplans','modules/bcm/plans',{name:'Continuity plan',pfx:'PLN',mod:'bcm'});
 col('exercises','modules/bcm/exercises',{name:'Exercise',pfx:'EXR',mod:'bcm'});
 col('crises','modules/bcm/crises',{name:'Crisis',pfx:'CRS',mod:'bcm'});
+// reports
+col('packs','modules/rpt/packs',{name:'Committee pack',pfx:'PCK',mod:'rpt'});
+col('pdecs','modules/rpt/decisions',{name:'Committee decision',pfx:'DEC',mod:'rpt'});
 const MASTER_COLS=['systems','parties','processes','sites','units','staff'];
 const CFG=n=>IX.config[n]||{};
 
@@ -4611,9 +4939,9 @@ const GROUPS=['Governance','Risk','Compliance','Report','Management Systems'];
 const ALLP={view:'View',create:'Create',edit:'Edit',delete:'Delete',export:'Export',log:'View log'};
 
 /* ===================== server-side role catalogue (R1) ===================== */
-const WRITE_ALSO={findings:'any',links:'any',attachments:'any',acks:'active',comments:'active',evidence:['asr','rrv','std','pol'],controls:['con','std','lrc','ctm','pol'],laws:['con','ctm','pol','std','inc','rrv'],obligations:['con','ctm','pol','std','inc','rrv'],risks:['risk','ctl','ctm','tpm','cyb','fnd','bcm'],kris:['risk'],rscen:['risk'],isrows:['risk'],isscen:['risk'],agroups:['risk'],incidents:['ropa'],activities:['fac','ast'],parties:['inc','ctm','ropa','ast','fac','prc','cyb'],systems:['ropa','tpm','fac','prc','cyb'],processes:['ropa','tpm','ast','fac','cyb'],sites:['ropa','tpm','ast','prc','cyb'],qns:['inc','ctm'],srv:['inc','ctm'],tpa:['inc','ctm'],tpc:['inc','ctm'],docs:['bcm','pol'],dreqs:['bcm','pol'],dvers:['bcm','pol'],assessments:['lrc'],results:['lrc'],actions:['lrc'],units:['dcc'],staff:['dcc'],bia:['cyb'],bplans:['cyb'],crises:['cyb']};
+const WRITE_ALSO={pdecs:'any',findings:'any',links:'any',attachments:'any',acks:'active',comments:'active',evidence:['asr','rrv','std','pol'],controls:['con','std','lrc','ctm','pol'],laws:['con','ctm','pol','std','inc','rrv'],obligations:['con','ctm','pol','std','inc','rrv'],risks:['risk','ctl','ctm','tpm','cyb','fnd','bcm'],kris:['risk'],rscen:['risk'],isrows:['risk'],isscen:['risk'],agroups:['risk'],incidents:['ropa'],activities:['fac','ast'],parties:['inc','ctm','ropa','ast','fac','prc','cyb'],systems:['ropa','tpm','fac','prc','cyb'],processes:['ropa','tpm','ast','fac','cyb'],sites:['ropa','tpm','ast','prc','cyb'],qns:['inc','ctm'],srv:['inc','ctm'],tpa:['inc','ctm'],tpc:['inc','ctm'],docs:['bcm','pol'],dreqs:['bcm','pol'],dvers:['bcm','pol'],assessments:['lrc'],results:['lrc'],actions:['lrc'],units:['dcc'],staff:['dcc'],bia:['cyb'],bplans:['cyb'],crises:['cyb']};
 // A module listed with "+" may also write that collection, but only with a working right there (create, edit, assess, conduct, map, treat or update).
-const READ_ONLY_FOR={dsars:['ropa'],incidents:['inc','ropa']};
+const READ_ONLY_FOR={packs:['rpt:packs'],dsars:['ropa'],incidents:['inc','ropa']};
 const canonJ=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 function roleCatalog(){const riskMods=MORDER.filter(k=>k==='rsk'||MODS[k].parent==='rsk');const paths={config:{w:'any'}};
   for(const c of Object.values(C)){if(['config','members','presence','audit'].includes(c.key))continue;const a=WRITE_ALSO[c.key];let w;
@@ -4745,7 +5073,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(MODAL)closeModal();else i
 /* ===================== menu for each role (R3) =====================
    The menu shows the modules a person works in. Modules they can only read are kept in one closed group.
    Groups open and close, and each browser remembers them. */
-const NAV_READ=['view','export','log'];
+const NAV_READ=['view','export','log','packs'];
 const NAV={open:{}};try{NAV.open=JSON.parse(localStorage.getItem('egrc-nav')||'{}')||{}}catch(e){}
 const navWorks=(id,m)=>permsOf(id,roleOf(id,m)).some(p=>!NAV_READ.includes(p));
 /* m: a member; admins work everywhere */
@@ -4911,8 +5239,9 @@ function renderDrawer(refresh){if(!DR)return;const {k,id}=DR;const r=R(k,id);con
   if(refresh)$('.db',el).scrollTop=st;if(cm0&&$('#newcmt')){const n=$('#newcmt');n.value=cm0.v;if(cm0.f){n.focus();n.setSelectionRange(cm0.a,cm0.b)}}}
 function recEditable(k,r){const c=C[k];if(S.ro)return false;if(c.master||MASTER_COLS.includes(k))return canEditMaster()||(k==='sites'&&canW('fac','edit'));const m=c.mod;if(!m||!MODS[m])return isAdmin();if(k==='ctests')return canW('ctl','test')&&tEditable(r);
   if(k==='laws'||k==='obligations'){const sk=k==='laws'?srcKindMod(r):oblKindMod(R('laws',r.law));return canW(sk,'edit')}
+  if(k==='appet')return r.status==='Draft'&&canW('rsk','edit');if(k==='packs')return r.status==='Draft'&&canW('rpt','create');if(k==='pdecs')return canW('rpt','create');
   if(['risks','rscen','kris'].includes(k))return canW(riskModFor(r),'edit');return canW(m,'edit')&&inScope(m,r)}
-function recDeletable(k,r){if(S.ro)return false;if(['units','staff'].includes(k))return isAdmin();if(k==='ctests'&&r.status==='Signed off')return isAdmin();if(MASTER_COLS.includes(k))return isAdmin()||canW('ropa','delete')||(k==='sites'&&canW('fac','delete'))||(k==='parties'&&canW('tpm','delete'))||(k==='systems'&&canW('ast','delete'));
+function recDeletable(k,r){if(S.ro)return false;if(['units','staff'].includes(k))return isAdmin();if(k==='ctests'&&r.status==='Signed off')return isAdmin();if(k==='appet')return r.status==='Draft'?canW('rsk','edit'):isAdmin();if(k==='packs')return r.status==='Draft'?canW('rpt','create'):isAdmin();if(k==='pdecs')return canW('rpt','create')||isAdmin();if(MASTER_COLS.includes(k))return isAdmin()||canW('ropa','delete')||(k==='sites'&&canW('fac','delete'))||(k==='parties'&&canW('tpm','delete'))||(k==='systems'&&canW('ast','delete'));
   const m=C[k].mod;if(k==='laws'||k==='obligations'){const sk=k==='laws'?srcKindMod(r):oblKindMod(R('laws',r.law));return canW(sk,'delete')}if(['risks','rscen','kris'].includes(k))return canW(riskModFor(r),'delete');return !!m&&MODS[m]&&canW(m,'delete')}
 function fmtVal(f,v,r){if(v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length))return '<span class="faint">—</span>';
   switch(f.t){case 'date':return esc(fmtD(v));case 'dt':return esc(fmtDT(v));case 'ref':return refLink(f.o,v,{raw:1});case 'refs':return refsLinks(f.o,v);
@@ -5825,7 +6154,7 @@ HOOK.beforeSave.evidence=(r,old)=>{if(!old){r.status='Pending review';if(!r.vali
   if(old&&old.status==='Accepted'&&((old.validUntil&&old.validUntil!==r.validUntil)||['control','collectedOn','link'].some(k=>(old[k]||'')!==(r[k]||'')))){r.status='Pending review';r.reviewedBy='';r.reviewedAt='';toast(TX("Accepted evidence was changed, so it goes back for review."))}return r};
 
 /* ===================== separation of duties (R1) ===================== */
-function sodBlock(selfDid,what){if(!selfDid)return false;if(CFG('security').sodWaive){audit('platform','separation of duties waived',null,null,what);return false}toast(TX("Separation of duties: {0} Ask a colleague to do this step.",what),'bad');return true}
+function sodBlock(selfDid,what){if(!selfDid)return false;if(CFG('security').sodWaive){audit('platform','separation of duties waived',null,null,what);return false}toast(TX("Separation of duties: {0} Ask a colleague to do this step.",TX(what)),'bad');return true}
 async function sodToggle(){const s=CFG('security');if(!s.sodWaive&&!await ask(TX("Allow self-approval?"),TX("People will be able to review, verify, approve or sign off their own work. Every time this happens it is written to the activity log. Use this only while the team is too small to split duties.")))return;await setCfg('security',{...s,sodWaive:!s.sodWaive},'self-approval '+(s.sodWaive?'blocked':'allowed'))}
 async function evReview(id,ok){{const e0=R('evidence',id);if(e0&&sodBlock(e0.createdBy===S.me.id,'you added this evidence, so you cannot review it.'))return}const e=clone(R('evidence',id));if(!ok){const why=await askText(TX("Reject evidence"),TX("Reason for rejection"),{area:1});if(!why)return;e.rejectReason=why}else e.rejectReason='';e.status=ok?'Accepted':'Rejected';e.reviewedBy=S.me.id;e.reviewedAt=nowISO();await saveRec('evidence',e,{action:ok?'evidence accepted':'evidence rejected'})}
 function vEvidence(){const id='ctl-ev';PAGE.acts=canW('ctl','evidence')?btn(TX("+ Evidence"),"editRec('evidence',null,{collectedOn:today()})",{cls:'p'}):'';const cf=chipFilter(id,D.evidence,[['Pending review',TX("Pending review"),e=>e.status==='Pending review'],['Accepted',TX("Accepted and current"),e=>e.status==='Accepted'&&!evExpired(e)],['soon',TX("Expires in 30 days"),evSoon],['exp',TX("Expired"),evExpired],['Rejected',TX("Rejected"),e=>e.status==='Rejected'],['',TX("All"),()=>true]]);const ud=evUndated().length;
@@ -5929,7 +6258,7 @@ function residualOf(r){if(r.rL&&r.rI)return (+r.rL)*(+r.rI);const cs=arr(r.contr
   const red=Math.min(2,eff+(part?0.5:0));const L=Math.max(1,Math.round((+r.L)-red));return L*(+r.I)}
 const resS=r=>residualOf(r);
 const tgtS=r=>(+r.tL||0)*(+r.tI||0);
-function appetiteOf(r){if(r.isRow)return isSet().crit.accept||10;const a=CFG('rsk').appetite||{};const d=domOf(r);const dm=a[d]||{};return +(dm[r.category]??dm._??a._??9)}
+const appetiteOf=r=>apFor(r).ap;/* apFor: the most specific limit, see Risk appetite statements */
 const riskAbove=r=>resS(r)>appetiteOf(r);
 const rskPlans=()=>D.findings.filter(f=>f.rtype==='POA&M'&&f.source==='Risk treatment');
 const planOfRisk=rid=>rskPlans().find(p=>!['Closed','Cancelled'].includes(p.status)&&arr(p.risks).includes(rid));
@@ -5952,8 +6281,8 @@ HOOK.beforeSave.risks=(r,old)=>{['L','I','rL','rI','tL','tI'].forEach(k=>{if(r[k
   if(inhS(r)&&r.status==='Identified')r.status='Assessed';
   if(!old||['L','I','rL','rI'].some(k=>old[k]!==r[k]))r.assessHist=[...arr(r.assessHist),{at:nowISO(),by:S.me.id,L:r.L,I:r.I,rL:r.rL,rI:r.rI,res:residualOf(r)}].slice(-30);
   if(!r.nextReview){const cyc=reviewMonthsOf(r);r.nextReview=addM(r.lastReview||today(),cyc)}return r};
-DETAIL.risks=r=>{const s=inhS(r),rs=resS(r),t=tgtS(r),ap=appetiteOf(r);let h=kpis([`<div class="kpi"><div class="v">${scorePill(s)}</div><div class="l">${TX("Inherent")}</div></div>`,`<div class="kpi ${rs>ap?'red':''}"><div class="v">${scorePill(rs)}</div><div class="l">${TX("Residual {0}",r.rL?'':TX("(from controls)"))}</div><div class="s">${TX("Appetite {0}",ap)}</div></div>`,`<div class="kpi"><div class="v">${scorePill(t)}</div><div class="l">${TX("Target")}</div></div>`]);
-  if(rs>ap&&!r.treatment)h+=banner('warn',`<div class="grow">${TX("Residual risk is above appetite and no treatment decision is recorded.")}</div>`);
+DETAIL.risks=r=>{const s=inhS(r),rs=resS(r),t=tgtS(r),ap=appetiteOf(r);let h=kpis([`<div class="kpi"><div class="v">${scorePill(s)}</div><div class="l">${TX("Inherent")}</div></div>`,`<div class="kpi ${rs>ap?'red':''}"><div class="v">${scorePill(rs)}</div><div class="l">${TX("Residual {0}",r.rL?'':TX("(from controls)"))}</div><div class="s">${TX("Appetite {0}",ap)}${apFor(r).tol!=null?' · '+TX("tolerance {0}",apFor(r).tol):''}</div></div>`,`<div class="kpi"><div class="v">${scorePill(t)}</div><div class="l">${TX("Target")}</div></div>`]);
+  if(riskOut(r))h+=banner('bad',`<div class="grow">${TX("Residual risk is outside tolerance.")} ${apFor(r).rec?refLink('appet',apFor(r).rec.id):''}</div>`);if(rs>ap&&!r.treatment)h+=banner('warn',`<div class="grow">${TX("Residual risk is above appetite and no treatment decision is recorded.")}</div>`);
   if(r.isRow){const row=R('isrows',r.isRow);h+=banner('info',`<div class="grow">${TX("Linked to IS risk assessment row {0} — scores sync from the Cybersecurity Risk assessment.",row?esc((row.rsid||'')+' · '+(row.unit||'')):TX("(missing)"))}</div>${row?btn(TX("Open row"),`openRec('isrows',${js(row.id)})`,{cls:'sm'}):''}`)}
   h+=detailDefault('risks',r);const p=rskPlans().filter(x=>arr(x.risks).includes(r.id));if(p.length)h+=`<div class="dsec">${TX("Treatment plans")}</div><div class="blk list1">${p.map(x=>`<div>${refLink('findings',x.id)} ${pill(x.status)} ${actProg(x)}</div>`).join('')}</div>`;
   const ks=D.kris.filter(k=>arr(k.risks).includes(r.id));if(ks.length)h+=`<div class="dsec">${TX("KRIs")}</div><div class="blk list1">${ks.map(k=>`<div>${refLink('kris',k.id)} ${kriPill(k)}</div>`).join('')}</div>`;
@@ -5974,11 +6303,11 @@ function heat3(mid,rs){const pts=[[],[],[]];const add=(k,L,I)=>{if(+L&&+I)pts[k]
 const resL=r=>r.rL||(resS(r)&&r.I?Math.round(resS(r)/(+r.I)):r.L),resI=r=>r.rI||r.I;
 /* module factory */
 function riskViews(mid){const dom=mid==='rsk'?null:RISK_DOMAINS.find(d=>d[0]===mid)[1];const inDom=r=>(!dom||domOf(r)===dom)&&inCyc(r);const W=f=>()=>{const h=f();PAGE.acts=cycleCtl(mid)+(PAGE.acts||'');return h};
-  if(mid==='rsk')return [['overview','Overview',W(()=>vRiskOverview(mid,dom,inDom))],['register','Risk register',W(()=>vRiskRegister(mid,dom,inDom))],['assess','Risk assessment',W(()=>vRiskAssess(mid,dom,inDom))],['treatment','Treatment plan',W(()=>vTreatment(mid,dom,inDom))],['kris','KRIs',()=>vKris(mid,dom)]];
+  if(mid==='rsk')return [['overview','Overview',W(()=>vRiskOverview(mid,dom,inDom))],['register','Risk register',W(()=>vRiskRegister(mid,dom,inDom))],['assess','Risk assessment',W(()=>vRiskAssess(mid,dom,inDom))],['treatment','Treatment plan',W(()=>vTreatment(mid,dom,inDom))],['kris','KRIs',()=>vKris(mid,dom)],['appetite','Risk appetite',()=>vAppetite()]];
   return [['overview','Overview',W(()=>vRiskOverview(mid,dom,inDom))],['register','Risk register',W(()=>vRiskRegister(mid,dom,inDom))],['assess','Risk assessment',W(()=>vRiskAssess(mid,dom,inDom))],['scenarios','Risk scenarios',()=>vRiskScen(mid,dom)],['treatment','Treatment plan',W(()=>vTreatment(mid,dom,inDom))],['kris','KRIs',()=>vKris(mid,dom)],['settings','Settings',()=>vRskSettings(mid,dom)]]}
 const RISK_PERMS={view:'View',create:'Create',edit:'Edit',delete:'Delete',assess:'Assess / score',treat:'Treat (plans and acceptance)',settings:'Settings',export:'Export',log:'View log'};
 const RISK_ROLES={'Module admin':'*','Risk manager':['view','create','edit','assess','treat','export','log'],'Risk owner':['view','edit','assess'],'Viewer':['view']};
-MOD('rsk',{name:'All risks',group:'Risk',sub:'Enterprise risk overview',icon:'risk',perms:RISK_PERMS,roles:RISK_ROLES,views:riskViews('rsk'),alias:{isra:'csrm-register',isscen:'csrm-scenarios',iscrit:'csrm-settings',settings:'overview',kri:'kris'}});
+MOD('rsk',{name:'All risks',group:'Risk',sub:'Enterprise risk overview',icon:'risk',perms:RISK_PERMS,roles:RISK_ROLES,views:riskViews('rsk'),alias:{isra:'csrm-register',isscen:'csrm-scenarios',iscrit:'csrm-settings',settings:'appetite',kri:'kris'}});
 for(const [mid,dname] of RISK_DOMAINS){if(mid==='csrm')continue;MOD(mid,{name:dname.replace(' Risk','').replace('Enterprise & Strategic','Enterprise')+' Risk',full:dname,group:'Risk',parent:'rsk',icon:'risk',perms:RISK_PERMS,roles:RISK_ROLES,fallback:m=>m.modules&&m.modules.rsk&&m.modules.rsk.role||null,views:riskViews(mid)})}
 MODS.esr.name='Enterprise Risk';MODS.orr.name='Operational Risk';MODS.fnr.name='Financial Risk';MODS.cpr.name='Compliance Risk';MODS.tpr.name='Third-Party Risk';
 function vRiskOverview(mid,dom,inDom){let rs=D.risks.filter(r=>riskOpen(r)&&inDom(r));const st=rskModStats(mid);
@@ -6036,7 +6365,7 @@ function vRskSettings(mid,dom){const s=CFG('rsk');const ap=s.appetite||{};const 
   PAGE.acts=ed?btn(TX("Save risk criteria"),`rskSaveSettings(${js(dom)})`,{cls:'p'}):'';
   let h=`<div class="chips"><span class="chip on">${TX("Risk criteria")}</span></div>`;
   h+=card(TX("Likelihood and impact scales"),`<div class="grid2"><div><div class="sm b">${TX("Likelihood")}</div>${scl('L',dom).map((t,i)=>`<div class="fl" style="margin-top:4px"><label>${i+1}</label><input class="inp" id="sl${i}" value="${esc(t)}" ${ed?'':'disabled'}></div>`).join('')}</div><div><div class="sm b">${TX("Impact")}</div>${scl('I',dom).map((t,i)=>`<div class="fl" style="margin-top:4px"><label>${i+1}</label><input class="inp" id="si${i}" value="${esc(t)}" ${ed?'':'disabled'}></div>`).join('')}</div></div><p class="sm mut">${TX("Score = likelihood × impact. Bands: Low 1–3, Medium 4–7, High 8–14, Critical 15–25. These scales apply to {0} only.",esc(dom))}</p>`);
-  h+=card(TX("Risk appetite (maximum acceptable residual score)"),`<div class="tw"><table class="t"><thead><tr><th>${TX("{0} / category",esc(dom))}</th><th>${TX("Appetite")}</th></tr></thead><tbody><tr><td class="b">${TX("{0} (all categories)",esc(dom))}</td><td><input class="inp" style="max-width:90px" type="number" min="1" max="25" data-c="_" value="${esc(dap._??'')}" placeholder="${esc(ap._??9)}" ${ed?'':'disabled'}></td></tr>${cats.map(x=>`<tr><td style="padding-left:26px">${esc(x)}</td><td><input class="inp" style="max-width:90px" type="number" min="1" max="25" data-c="${esc(x)}" value="${esc(dap[x]??'')}" placeholder="${TX("domain")}" ${ed?'':'disabled'}></td></tr>`).join('')}</tbody></table></div><p class="sm mut">${TX("Leave blank to use the domain level, or the platform default ({0}).",esc(ap._??9))}</p>`);
+  h+=card(TX("Risk appetite (maximum acceptable residual score)"),`<div class="tw"><table class="t"><thead><tr><th>${TX("{0} / category",esc(dom))}</th><th>${TX("Appetite")}</th></tr></thead><tbody><tr><td class="b">${TX("{0} (all categories)",esc(dom))}</td><td>${apGov(dom,'')}<input class="inp" ${apGovAt(dom,'')?'hidden':''} style="max-width:90px" type="number" min="1" max="25" data-c="_" value="${esc(dap._??'')}" placeholder="${esc(ap._??9)}" ${ed?'':'disabled'}></td></tr>${cats.map(x=>`<tr><td style="padding-left:26px">${esc(x)}</td><td>${apGov(dom,x)}<input class="inp" ${apGovAt(dom,x)?'hidden':''} style="max-width:90px" type="number" min="1" max="25" data-c="${esc(x)}" value="${esc(dap[x]??'')}" placeholder="${TX("domain")}" ${ed?'':'disabled'}></td></tr>`).join('')}</tbody></table></div><p class="sm mut">${TX("Leave blank to use the domain level, or the platform default ({0}).",esc(ap._??9))} ${apGovAt(dom,'')?TX("The approved statement sets the domain level. A category number here counts only when it is lower."):''}</p>`);
   h+=card(TX("Review cycle"),`<div class="fl" style="max-width:240px"><label>${TX("Review every (months)")}</label><input class="inp" type="number" min="1" id="rvm" value="${esc(c.reviewMonths||s.reviewMonths||12)}" ${ed?'':'disabled'}></div>`);return h}
 async function rskSaveSettings(dom){const s=CFG('rsk');const ap={...(s.appetite||{})};const d={};$$('[data-c]').forEach(e=>{if(e.value!=='')d[e.dataset.c]=+e.value});ap[dom]=d;if(ap._==null)ap._=9;
   const crit={...(s.crit||{})};crit[dom]={scaleL:[0,1,2,3,4].map(i=>$('#sl'+i).value),scaleI:[0,1,2,3,4].map(i=>$('#si'+i).value),reviewMonths:+$('#rvm').value||12};
@@ -6059,6 +6388,107 @@ function vKris(mid,dom){mid=mid||'rsk';const id=mid+'-kri';const u=ui(id);let ks
   PAGE.acts=(canW(mid,'create')?btn(TX("+ KRI"),`editRec('kris',null,{kind:'manual',dir:'higher',domain:${js(dom||'')}})`,{cls:'p'})+(mid==='rsk'?btn(TX("Load 8 platform KRIs"),'loadKris()'):''):'')+(mid==='rsk'&&canW('rsk','edit')?btn(TX("Record KRI readings"),'recordKriReadings()'):'');
   let strip='';if(!dom){strip=`<div class="chips">${[['','All modules'],...RISK_DOMAINS.map(d=>[d[1],MODS[d[0]].name]),['-','No module']].map(([v,l])=>`<span class="chip ${(u.dom||'')===v?'on':''}" onclick="ui('${id}').dom=${js(v)};render()">${esc(tv(l))}<span class="c">${(v==='-'?D.kris.filter(k=>!kriDoms(k).length):v?D.kris.filter(k=>kriIn(k,v)):D.kris).length}</span></span>`).join('')}</div>`;if(u.dom)ks=u.dom==='-'?ks.filter(k=>!kriDoms(k).length):ks.filter(k=>kriIn(k,u.dom))}
   return `${kpis([kpi(ks.length,TX("KRIs")),kpi(ks.filter(k=>kriStatus(k)==='Red').length,TX("At red"),{cls:ks.some(k=>kriStatus(k)==='Red')?'red':''}),kpi(ks.filter(k=>kriStatus(k)==='Amber').length,TX("At amber"),{cls:'amb'})])+strip}<div class="card"><div class="bd flush">${list(id,ks,[[TX("Ref"),r=>`<span class="ref">${esc(r.ref)}</span>`],[TX("KRI"),r=>esc(r.name)],...(dom?[]:[[TX("Module"),r=>esc(kriDoms(r).map(d=>MODS[(RISK_DOMAINS.find(x=>x[1]===d)||[])[0]]?.name||d).join(', ')||'—')]]),[TX("Kind"),r=>r.kind==='calc'?`<span class="pill blu">${TX("Live")}</span>`:`<span class="pill">${TX("Manual")}</span>`],[TX("Value"),r=>kriPill(r)],[TX("Thresholds"),r=>`<span class="xs mut">${TX("amber {0} · red {1} ({2} is worse)",esc(r.amber??'—'),esc(r.red??'—'),r.dir==='lower'?TX("lower"):TX("higher"))}</span>`],[TX("Trend"),r=>kriSpark(r)],[TX("Risks"),r=>arr(r.risks).map(x=>`<span class="ref">${esc((R('risks',x)||{}).ref||'')}</span>`).join(' ')]],{onRow:r=>`openRec('kris',${js(r.id)})`,empty:dom?empty(TX("No KRIs in this module yet"),TX("Add a KRI here, or link a KRI to risks in this module. All KRIs show together under All risks → KRIs.")):empty(TX("No KRIs yet"),TX("Load the 8 platform KRIs calculated live from your data, or add your own."))})}</div></div>`}
+
+/* ===================== Risk appetite statements (R3) =====================
+   A statement (RAS-) says how much risk a committee accepts for the whole organisation, a domain or one category:
+   the words, an appetite score, a tolerance score and the KRIs that show it. Only an approved statement counts.
+   The most specific limit applies: category statement, domain statement, the numbers in Settings, organisation
+   statement, then 9. A category number typed in Settings can make an approved domain statement stricter, never looser. */
+const AP_ORG='Whole organisation',AP_ST=['Draft','Submitted','Approved','Superseded','Withdrawn'];
+const AP_STANCE=['Averse','Cautious','Balanced','Seeking'],AP_BODY=['Board of Directors','Audit Committee','Risk Committee','Executive Committee','Other'];
+let AP_BY={};
+HOOK.index.appet=()=>{AP_BY={};for(const a of D.appet.filter(a=>a.status==='Approved').sort(by(a=>a.approvedAt||'')))(AP_BY[a.scope]=AP_BY[a.scope]||{})[a.category||'_']=a};
+function apLimits(d,cat,all){all=all||AP_BY;const n=v=>v===''||v==null?null:+v;const a=CFG('rsk').appetite||{},dm=a[d]||{},s=all[d]||{},o=(all[AP_ORG]||{})._;const of=r=>({ap:+r.appetite,tol:+r.tolerance,rec:r});
+  if(cat&&s[cat])return of(s[cat]);const c=cat?n(dm[cat]):null;
+  if(s._)return c!=null&&c<+s._.appetite?{ap:c,tol:+s._.tolerance,rec:s._,set:1}:of(s._);
+  const v=c??n(dm._);if(v!=null)return {ap:v,tol:o?Math.max(v,+o.tolerance):null,rec:null,set:1};
+  return o?of(o):{ap:+(a._??9),tol:null,rec:null}}
+function apFor(r,all){const l=apLimits(domOf(r),r.category,all);if(!r.isRow)return l;const ap=+(isSet().crit.accept||10);return {ap,tol:l.tol==null?null:Math.max(ap,l.tol),rec:l.rec,is:1}}
+const riskOut=r=>{const l=apFor(r);return l.tol!=null&&resS(r)>l.tol};
+/* the approved statements as they would be with this one approved */
+const apWith=r=>({...AP_BY,[r.scope]:{...(AP_BY[r.scope]||{}),[r.category||'_']:r}});
+const apScoped=r=>D.risks.filter(x=>riskOpen(x)&&inCyc(x)&&(r.scope===AP_ORG||(domOf(x)===r.scope&&(!r.category||x.category===r.category))));
+function apPos(rs,ks,all){const sc=rs.filter(resS);const a=sc.filter(r=>resS(r)>apFor(r,all).ap),o=sc.filter(r=>{const t=apFor(r,all).tol;return t!=null&&resS(r)>t});
+  const red=ks.filter(k=>kriStatus(k)==='Red'),amb=ks.filter(k=>kriStatus(k)==='Amber');
+  return {n:rs.length,scored:sc.length,above:a,out:o,hi:Math.max(0,...sc.map(resS)),red,amb,st:!sc.length&&!ks.some(kriStatus)?'Not measured':o.length||red.length?'Outside tolerance':a.length||amb.length?'Above appetite':'Within appetite'}}
+const apKris=r=>arr(r.kris).map(k=>R('kris',k)).filter(Boolean);
+const apPosOf=r=>apPos(apScoped(r),apKris(r),r.status==='Approved'?AP_BY:apWith(r));
+const apPill=s=>pill(s,s==='Outside tolerance'?'red':s==='Above appetite'?'amb':s==='Within appetite'?'grn':'');
+const apName=r=>r.scope===AP_ORG||!r.category?r.scope||'':r.scope+' / '+r.category;
+const apNameT=r=>r.scope===AP_ORG||!r.category?tv(r.scope||''):tv(r.scope)+' / '+tv(r.category);
+/* KRIs whose limits were changed after the approval */
+const apMoved=r=>r.status!=='Approved'?[]:Object.entries(r.kriLimits||{}).filter(([id,l])=>{const k=R('kris',id);return !k||['amber','red'].some(f=>String(k[f]??'')!==String(l[f]??''))||(k.dir||'higher')!==(l.dir||'higher')}).map(([id,l])=>({id,l,k:R('kris',id)}));
+C.appet.title=r=>say(TX("Risk appetite: {0}",apNameT(r)));
+FORMTITLE.appet=()=>'Risk appetite statement';
+SCHEMA.appet=[F('scope','Applies to','sel',[AP_ORG,...DOM_NAMES],{req:1}),F('category','Category','sel',r=>(RISK_DOMAINS.find(d=>d[1]===(r||{}).scope)||[0,0,[]])[2],{help:'Leave blank for the whole domain.',show:r=>!!r.scope&&r.scope!==AP_ORG}),F('stance','Stance','sel',AP_STANCE,{help:'Averse: avoid. Cautious: accept little. Balanced: accept where the benefit is clear. Seeking: accept more to reach an objective.'}),F('statement','Statement','area',null,{req:1,rows:5,ph:'What the organisation will and will not accept, in plain words'}),
+  SEC('Limits'),F('appetite','Appetite (highest residual score accepted)','num',null,{req:1,min:1,max:25,help:'Risks above this score need a decision. Score = likelihood × impact, 1 to 25.'}),F('tolerance','Tolerance (score that must be reported)','num',null,{req:1,min:1,max:25,help:'The same as the appetite or higher. A risk above this score is outside tolerance.'}),F('kris','Key risk indicators','refs','kris',{help:'An amber KRI shows as above appetite and a red KRI as outside tolerance.'}),
+  SEC('Ownership and review'),F('owner','Owner','staff'),F('nextReview','Next review','date',null,{help:'Left blank, it is set to 12 months after approval.'})];
+FORMWIRE.appet=(m,rec)=>{const s=$('#f_scope',m),c=$('#f_category',m);if(s&&c)s.addEventListener('change',()=>{const o=(RISK_DOMAINS.find(d=>d[1]===s.value)||[0,0,[]])[2];c.innerHTML='<option value=""></option>'+o.map(x=>`<option value="${esc(x)}">${esc(tv(x))}</option>`).join('')})};
+const apTwin=(r,st)=>D.appet.find(a=>a.id!==r.id&&st.includes(a.status)&&a.scope===r.scope&&(a.category||'')===(r.category||''));
+HOOK.beforeSave.appet=(r,old)=>{if(r.scope===AP_ORG)r.category='';if(!r.status)r.status='Draft';if([r.appetite,r.tolerance].some(v=>v!==Math.round(v)))return TX("Use whole numbers for the scores.");if(+r.tolerance<+r.appetite)return TX("The tolerance cannot be lower than the appetite.");
+  if(['Draft','Submitted'].includes(r.status)){const t=apTwin(r,['Draft','Submitted']);if(t)return TX("{0} is already being prepared for the same scope.",t.ref)}
+  if(!old&&!r.version)r.version=1;return r};
+const apPrev=r=>(AP_BY[r.scope]||{})[r.category||'_'];
+/* what changes in the register when this statement is approved */
+function apEffect(r){const all=apWith(r),rs=apScoped(r).filter(resS);const up=rs.filter(x=>!riskAbove(x)&&resS(x)>apFor(x,all).ap),down=rs.filter(x=>riskAbove(x)&&resS(x)<=apFor(x,all).ap),out=rs.filter(x=>{const t=apFor(x,all).tol;return t!=null&&resS(x)>t});return {up,down,out}}
+const apRefs=rs=>rs.slice(0,12).map(r=>esc(r.ref)).join(', ')+(rs.length>12?' …':'');
+function apEffectHtml(r){const e=apEffect(r);return `<ul class="sm" style="margin:0;padding-left:18px;line-height:1.7"><li>${TX("{0} would go above appetite",plural(e.up.length,'risk'))}${e.up.length?': '+apRefs(e.up):''}</li><li>${TX("{0} would come back within appetite",plural(e.down.length,'risk'))}${e.down.length?': '+apRefs(e.down):''}</li><li>${TX("{0} would be outside tolerance",plural(e.out.length,'risk'))}${e.out.length?': '+apRefs(e.out):''}</li><li>${TX("No risk score changes.")}</li></ul>`}
+function apIsNote(r){const a=+(isSet().crit.accept||10);return r.scope==='Cybersecurity Risk'&&+r.appetite!==a?`<div class="grow">${TX("Risks from the IS risk assessment keep their own acceptance level, {0}. This statement says {1}. Change the level in Cybersecurity Risk → Settings if they should match.",a,esc(r.appetite))}</div>`:''}
+DETAIL.appet=r=>{const p=apPosOf(r);const ap=r.status==='Approved';let h=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${pill(r.status,r.status==='Approved'?'grn':['Draft','Submitted'].includes(r.status)?'amb':'')}<span class="pill">${TX("Version {0}",r.version||1)}</span>${ap?apPill(p.st):''}</div>`;
+  h+=kpis([`<div class="kpi"><div class="v">${scorePill(+r.appetite)}</div><div class="l">${TX("Appetite")}</div></div>`,`<div class="kpi"><div class="v">${scorePill(+r.tolerance)}</div><div class="l">${TX("Tolerance")}</div></div>`,...(['Superseded','Withdrawn'].includes(r.status)?[]:[kpi(p.above.length,TX("Above appetite"),{cls:p.above.length?'amb':'',s:TX("of {0}",plural(p.n,'open risk'))}),kpi(p.out.length,TX("Outside tolerance"),{cls:p.out.length?'red':''})])]);
+  if(['Draft','Submitted'].includes(r.status))h+=banner('info',`<div class="grow"><b>${TX("Not in force yet. If this statement is approved:")}</b>${apEffectHtml(r)}</div>`);
+  if(ap&&isOverdue(r.nextReview))h+=banner('warn',`<div class="grow">${TX("The review was due on {0}.",esc(fmtD(r.nextReview)))}</div>`);
+  const n=!['Superseded','Withdrawn'].includes(r.status)&&apIsNote(r);if(n)h+=banner('info',n);
+  const mv=apMoved(r);if(mv.length)h+=banner('warn',`<div class="grow"><b>${TX("KRI limits changed since the approval.")}</b> ${mv.map(x=>x.k?TX("{0}: approved amber {1}, red {2}; now amber {3}, red {4}",esc(x.k.ref),esc(x.l.amber??'—'),esc(x.l.red??'—'),esc(x.k.amber??'—'),esc(x.k.red??'—')):TX("{0}: deleted",esc(x.l.ref))).join('; ')}</div>`);
+  if(r.returnNote&&r.status==='Draft')h+=banner('warn',`<div class="grow">${TX("Returned: {0}",esc(r.returnNote))}</div>`);
+  h+=detailDefault('appet',r);
+  const ks=apKris(r);if(ks.length)h+=`<div class="dsec">${TX("KRI readings now")}</div><div class="blk list1">${ks.map(k=>`<div>${refLink('kris',k.id)} ${kriPill(k)}</div>`).join('')}</div>`;
+  if(ap&&(p.above.length))h+=`<div class="dsec">${TX("Risks above appetite")}</div><div class="blk list1">${p.above.sort(by(x=>-resS(x))).slice(0,20).map(x=>`<div>${refLink('risks',x.id)} ${scorePill(resS(x))} ${riskOut(x)?pill('Outside tolerance','red'):''}</div>`).join('')}</div>`;
+  if(r.approvedAt)h+=`<div class="dsec">${TX("Approval record")}</div><dl class="dl"><dt>${TX("Approved by")}</dt><dd>${esc(tv(r.body||''))}${r.bodyOther?' · '+esc(r.bodyOther):''}</dd><dt>${TX("Meeting date")}</dt><dd>${esc(fmtD(r.meetingOn))}</dd><dt>${TX("Minutes reference")}</dt><dd>${esc(r.minutesRef||'')||'—'}</dd><dt>${TX("Recorded by")}</dt><dd>${esc(who(r.approvedBy))} · ${esc(fmtDT(r.approvedAt))}</dd>${r.approveNote?`<dt>${TX("Note")}</dt><dd>${esc(r.approveNote)}</dd>`:''}</dl>`;
+  if(r.withdrawNote)h+=`<div class="dsec">${TX("Withdrawn")}</div><div class="sm">${esc(r.withdrawNote)}</div>`;
+  const v=D.appet.filter(a=>a.id!==r.id&&a.scope===r.scope&&(a.category||'')===(r.category||'')).sort(by(a=>a.version||1,-1));if(v.length)h+=`<div class="dsec">${TX("Other versions")}</div><div class="blk list1">${v.map(a=>`<div>${refLink('appet',a.id)} <span class="pill">${TX("Version {0}",a.version||1)}</span> ${pill(a.status,a.status==='Approved'?'grn':'')}</div>`).join('')}</div>`;return h};
+DACTS.appet=r=>{let h='';if(r.status==='Draft'&&canW('rsk','edit'))h+=btn(TX("Submit for approval"),`apSubmit(${js(r.id)})`);
+  if(r.status==='Submitted'&&canW('rsk','settings'))h+=btn(TX("Record approval"),`apApprove(${js(r.id)})`,{cls:'p'})+btn(TX("Return to draft"),`apReturn(${js(r.id)})`);
+  if(r.status==='Approved'&&canW('rsk','create'))h+=btn(TX("New version"),`apNewVer(${js(r.id)})`);
+  if(r.status==='Approved'&&canW('rsk','settings'))h+=btn(TX("Withdraw statement"),`apWithdraw(${js(r.id)})`);return h};
+async function apSubmit(id){const r=clone(R('appet',id));if(r.status!=='Draft')return;r.status='Submitted';r.submittedBy=S.me.id;r.submittedAt=nowISO();r.returnNote='';histPush(r,'submitted');await saveRec('appet',r,{action:'submitted'});toast(TX("Submitted for approval"))}
+async function apReturn(id){const why=await askText(TX("Return to draft"),TX("What needs to change"),{area:1});if(!why)return;const r=clone(R('appet',id));if(r.status!=='Submitted')return;r.status='Draft';r.returnNote=why;histPush(r,'returned',why);await saveRec('appet',r,{action:'returned',detail:why})}
+function apApprove(id){const r=R('appet',id);if(!r||r.status!=='Submitted')return;if(sodBlock(r.submittedBy===S.me.id,'you submitted this statement, so you cannot record its approval.'))return;const n=apIsNote(r);
+  editRec('appet',id,{},{title:TX("Record approval · {0}",r.ref),saveLabel:TX("Approve"),action:'approved',open:false,
+    intro:banner('info',`<div class="grow"><b>${TX("What changes when you approve")}</b>${apEffectHtml(r)}</div>`)+(n?banner('info',n):''),
+    fields:[F('body','Approved by','sel',AP_BODY,{req:1}),F('bodyOther','Name of the body','t',null,{show:x=>x.body==='Other'}),F('meetingOn','Meeting date','date',null,{req:1}),F('minutesRef','Minutes reference','t',null,{req:1,help:'The number of the minutes or resolution. Attach the signed copy to the statement.'}),F('nextReview','Next review','date',null,{help:'Left blank, it is set to 12 months after the meeting.'}),F('approveNote','Note','area')],
+    before:x=>{if((R('appet',id)||{}).status!=='Submitted')return TX("This statement was already decided.");if(x.meetingOn>today())return TX("The meeting date is in the future.");x.status='Approved';x.approvedBy=S.me.id;x.approvedAt=nowISO();if(!x.nextReview)x.nextReview=addM(x.meetingOn,12);
+      x.kriLimits=Object.fromEntries(apKris(x).map(k=>[k.id,{ref:k.ref,name:k.name,amber:k.amber??'',red:k.red??'',dir:k.dir||'higher'}]));histPush(x,'approved',x.body+' '+fmtDen(x.meetingOn)+' '+(x.minutesRef||''));return x},
+    after:async x=>{for(const a of D.appet.filter(a=>a.id!==x.id&&a.status==='Approved'&&a.scope===x.scope&&(a.category||'')===(x.category||''))){const o=clone(a);o.status='Superseded';o.supersededBy=x.id;histPush(o,'superseded by '+x.ref);await saveRec('appet',o,{action:'superseded',detail:x.ref})}}})}
+async function apNewVer(id){const r=R('appet',id);const t=apTwin({...r,id:''},['Draft','Submitted']);if(t){toast(TX("{0} is already being prepared for the same scope.",t.ref));return openRec('appet',t.id)}
+  const vs=D.appet.filter(a=>a.scope===r.scope&&(a.category||'')===(r.category||''));const n=await saveRec('appet',{scope:r.scope,category:r.category||'',stance:r.stance||'',statement:r.statement,appetite:r.appetite,tolerance:r.tolerance,kris:arr(r.kris),owner:r.owner||'',nextReview:'',status:'Draft',version:Math.max(...vs.map(a=>a.version||1))+1,previous:r.id},{detail:'new version of '+r.ref});openRec('appet',n.id)}
+async function apWithdraw(id){const r0=R('appet',id);const why=await askText(TX("Withdraw {0}",r0.ref),TX("Reason"),{area:1,msg:TX("Its limits stop applying at once. The record and its approval are kept.")});if(!why)return;const r=clone(R('appet',id));if(r.status!=='Approved')return;r.status='Withdrawn';r.withdrawNote=why;histPush(r,'withdrawn',why);await saveRec('appet',r,{action:'withdrawn',detail:why})}
+/* starting texts; they change nothing until a committee approves them */
+const AP_STARTER=[[AP_ORG,'Balanced',9,14,'We accept risk that supports our objectives when it is understood, owned and kept at a residual score of 9 or below. We do not accept risk that could endanger people, break the law on purpose or threaten the survival of the organisation.'],
+ [DOM_NAMES[0],'Balanced',9,14,'We take considered strategic risk to grow and to serve our customers. We do not accept decisions made without a documented assessment, or conduct that would damage trust in the organisation.'],
+ [DOM_NAMES[1],'Cautious',8,12,'We accept minor, short interruptions. We do not accept the loss of a critical service beyond its recovery time objective, or any avoidable harm to people.'],
+ [DOM_NAMES[2],'Cautious',8,12,'We accept limited financial variation within the approved budget. We have no appetite for fraud or for transactions outside delegated authority.'],
+ [DOM_NAMES[3],'Averse',6,9,'We have no appetite for knowingly breaking a law, a licence condition or a contract. Where a gap is found, it is recorded, owned and closed by an agreed date.'],
+ [DOM_NAMES[4],'Cautious',8,12,'We accept a low level of residual cyber risk where controls are in place and tested. We do not accept unprotected personal or customer data, or critical weaknesses left open past their due date.'],
+ [DOM_NAMES[5],'Cautious',8,12,'We use third parties when their risk has been assessed. We do not accept critical suppliers without a current assessment and contract terms for security and personal data.']];
+async function apLoad(){let n=0;for(const [scope,stance,appetite,tolerance,statement] of AP_STARTER){if(D.appet.some(a=>a.scope===scope&&!a.category&&!['Superseded','Withdrawn'].includes(a.status)))continue;
+  const mine=scope===AP_ORG?[]:D.kris.filter(k=>kriIn(k,scope)).map(k=>k.id);await saveRec('appet',{scope,category:'',stance,appetite,tolerance,statement,kris:mine,status:'Draft',version:1,starter:1},{silent:1});n++}
+  audit('rsk','draft appetite statements loaded','appet',null,n+' statements');toast(TX("{0} added",plural(n,'draft statement')))}
+function vAppetite(){const id='rsk-app';const W=canW('rsk','create');const rows=[[AP_ORG,''],...RISK_DOMAINS.map(d=>[d[1],d[0]])].map(([scope,mid])=>{const rec=(AP_BY[scope]||{})._;const ks=scope===AP_ORG?(rec?apKris(rec):[]):rec?apKris(rec):D.kris.filter(k=>kriIn(k,scope));const l=scope===AP_ORG?(rec?{ap:+rec.appetite,tol:+rec.tolerance}:{ap:+((CFG('rsk').appetite||{})._??9),tol:null}):apLimits(scope,'');return {id:scope,scope,mid,rec,l,...apPos(apScoped({scope}),ks)}});
+  const dr=D.appet.filter(a=>a.status==='Draft'),sb=D.appet.filter(a=>a.status==='Submitted'),ok=D.appet.filter(a=>a.status==='Approved');const org=rows[0];
+  PAGE.acts=(W?btn(TX("+ Statement"),"editRec('appet',null,{status:'Draft',stance:'Balanced'})",{cls:'p'}):'')+(W&&rows.some(x=>!D.appet.some(a=>a.scope===x.scope&&!a.category&&!['Superseded','Withdrawn'].includes(a.status)))?btn(TX("Load draft statements"),'apLoad()'):'')+btn(TX("CSV"),'apCsv()');
+  let h=kpis([kpi(TX("{0} of {1}",rows.filter(x=>x.rec).length,rows.length),TX("Scopes with an approved statement")),kpi(org.above.length,TX("Risks above appetite"),{cls:org.above.length?'amb':'',go:'rsk-register'}),kpi(org.out.length,TX("Risks outside tolerance"),{cls:org.out.length?'red':''}),kpi(sb.length,TX("Awaiting approval"),{cls:sb.length?'amb':''}),kpi(ok.filter(a=>isOverdue(a.nextReview)).length,TX("Reviews overdue"))]);
+  if(!ok.length)h+=banner('info',`<div class="grow">${TX("No statement is approved yet, so the numbers in each module's Settings still apply (9 where none is set). Statements change nothing until their approval is recorded.")}</div>`);
+  h+=card(TX("Position against appetite"),list(id+'p',rows,[['Applies to',x=>`<b style="display:inline-block;min-width:130px">${esc(tv(x.scope))}</b>`],['Position',x=>apPill(x.st)],['Statement',x=>x.rec?refLink('appet',x.rec.id,{n:1}).replace(/<\/span>.*<\/a>/,'</span></a>'):x.l.rec?`<span class="sm mut nowrap">${TX("uses {0}",esc(x.l.rec.ref))}</span>`:`<span class="pill">${TX("None approved")}</span>`],['Appetite',x=>`<span class="mono">${x.l.ap}</span>`,{n:1}],['Tolerance',x=>`<span class="mono">${x.l.tol??'—'}</span>`,{n:1}],['Open risks',x=>String(x.n),{n:1}],['Above appetite',x=>x.above.length?`<b style="color:var(--amb)">${x.above.length}</b>`:'0',{n:1}],['Outside tolerance',x=>x.out.length?`<b style="color:var(--red)">${x.out.length}</b>`:'0',{n:1}],['Highest',x=>scorePill(x.hi)],['KRIs red / amber',x=>`<span class="mono">${x.red.length} / ${x.amb.length}</span>`]],{onRow:x=>x.rec?`openRec('appet',${js(x.rec.id)})`:x.mid?`go(${js(x.mid+'-register')})`:"go('rsk-register')"}),{flush:1});
+  const cf=chipFilter(id,D.appet,[['cur',TX("Current"),a=>!['Superseded','Withdrawn'].includes(a.status)],['old',TX("Earlier versions"),a=>['Superseded','Withdrawn'].includes(a.status)],['',TX("All"),()=>true]]);
+  h+=`<div class="secttl">${TX("Statements")}</div><div class="bar">${searchBox(id,'Search statements')}</div>${cf.html}<div class="card"><div class="bd flush">${list(id,cf.rows.sort(by(a=>[[AP_ORG,...DOM_NAMES].indexOf(a.scope),a.category||'',a.ref].join('|'))),[['Ref',a=>`<span class="ref">${esc(a.ref)}</span>`,{sort:a=>a.ref}],['Applies to',a=>esc(apNameT(a))],['Statement',a=>esc(trunc(a.statement,160)),{cls:'wrapcell'}],['Appetite',a=>String(a.appetite),{n:1}],['Tolerance',a=>String(a.tolerance),{n:1}],['Approved',a=>a.meetingOn&&a.approvedAt?esc(tv(a.body)+' · '+fmtD(a.meetingOn)):'—'],['Next review',a=>a.status==='Approved'?dueTxt(a.nextReview):'—'],['Status',a=>pill(a.status,a.status==='Approved'?'grn':['Draft','Submitted'].includes(a.status)?'amb':'')]],{onRow:a=>`openRec('appet',${js(a.id)})`,text:a=>[a.ref,a.scope,a.category,a.statement,a.minutesRef,tv(a.scope)].join(' '),empty:empty(TX("No appetite statements yet"),TX("Load seven draft statements to edit, or write your own. A committee approves them, and only then do they apply."),W?btn(TX("Load draft statements"),'apLoad()',{cls:'p'}):'')})}</div></div>`;return h}
+function apCsv(){csvDl('risk-appetite-'+today()+'.csv',['Ref','Applies to','Category','Version','Status','Stance','Statement','Appetite','Tolerance','KRIs','Owner','Approved by','Meeting date','Minutes reference','Next review'],D.appet.map(a=>[a.ref,a.scope,a.category||'',a.version||1,a.status,a.stance||'',a.statement,a.appetite,a.tolerance,apKris(a).map(k=>k.ref).join('; '),staffName(a.owner),a.approvedAt?a.body+(a.bodyOther?' ('+a.bodyOther+')':''):'',a.meetingOn||'',a.minutesRef||'',a.nextReview||'']));audit('rsk','export','appet',null,D.appet.length+' records')}
+ALERT('rsk_tol',{label:'Risks outside tolerance',mod:'rsk',area:'Risk',go:'rsk-appetite',items:()=>D.risks.filter(r=>riskOpen(r)&&inCyc(r)&&riskOut(r)).map(r=>({ref:r.ref,title:r.name,cls:'red',open:['risks',r.id]}))});
+ALERT('rsk_apwait',{label:'Appetite statements waiting for approval',mod:'rsk',area:'Risk',go:'rsk-appetite',items:()=>D.appet.filter(a=>a.status==='Submitted').map(a=>({ref:a.ref,title:C.appet.title(a),open:['appet',a.id]}))});
+ALERT('rsk_aprev',{label:'Appetite statement reviews due',mod:'rsk',area:'Risk',go:'rsk-appetite',items:()=>D.appet.filter(a=>a.status==='Approved'&&a.nextReview&&dDiff(a.nextReview,today())<=30).map(a=>({ref:a.ref,title:C.appet.title(a),due:a.nextReview,open:['appet',a.id]}))});
+/* shown in Settings instead of the number an approved statement has replaced */
+const apGovAt=(dom,cat)=>(AP_BY[dom]||{})[cat||'_'];
+const apGov=(dom,cat)=>{const r=apGovAt(dom,cat);return r?`<span class="mono b">${esc(r.appetite)}</span> <span class="sm mut">${TX("set by {0}",refLink('appet',r.id,{n:1}).replace(/<\/span>.*<\/a>/,'</span></a>'))}</span>`:''};
 
 /* ===================== Risk scenarios (non-IS risk modules) ===================== */
 SCHEMA.rscen=r=>[F('scenario','Scenario','area',null,{req:1,full:1}),F('domain','Risk module','sel',DOM_NAMES,{req:1}),F('category','Category','sel',rr=>{const x=RISK_DOMAINS.find(y=>y[1]===domOf(rr||{}));return x?x[2]:RISK_DOMAINS.flatMap(y=>y[2])}),F('source','Risk source / cause','area'),F('event','Event','area'),F('consequence','Consequence','area'),F('owner','Scenario owner','staff'),F('risks','Linked risks','refs','risks'),F('status','Status','sel',['Active','Retired'],{def:'Active'})];
@@ -7633,8 +8063,9 @@ async function archiveRun(){const a=archivable();if(!a.length)return toast(TX("N
   const ok=await download('grc-platform-archive-'+today()+'.json',JSON.stringify({format:'grc-platform-archive',version:1,at:nowISO(),records:a.map(([k,r])=>({col:k,path:C[k].path,record:r}))}),'application/json');if(!ok)return toast(TX("The archive was not saved, so nothing was removed."),'bad');
   for(const [k,r] of a)await delRec(k,r.id,{silent:1});audit('platform','archive run',null,null,a.length+' records archived');toast(TX("Archived {0} records",a.length))}
 const CLEAR_GROUPS=()=>[['Governance',[['Regulatory (laws, obligations, screening, reviews, library entries)',()=>[...lawsReg().map(r=>['laws',r]),...oblsOfKind('Law & regulation').map(r=>['obligations',r]),...D.lscreen.map(r=>['lscreen',r]),...D.lreviews.map(r=>['lreviews',r]),...D.libx.map(r=>['libx',r])]],['Standards',()=>[...stds().map(r=>['laws',r]),...oblsOfKind('Standard').map(r=>['obligations',r])]],['Policy (obligation sources)',()=>[...srcs('Policy').map(r=>['laws',r]),...oblsOfKind('Policy').map(r=>['obligations',r])]],['Controls & evidence',()=>[...D.controls.map(r=>['controls',r]),...D.evidence.map(r=>['evidence',r]),...D.ctests.map(r=>['ctests',r])]]]],
-  ['Risk',[...RISK_DOMAINS.map(([m,d])=>[MODS[m].name,()=>{const rs=D.risks.filter(r=>domOf(r)===d);const ks=D.kris.filter(k=>kriIn(k,d));const extra=[...D.rscen.filter(s=>domOf(s)===d).map(r=>['rscen',r])];if(m==='csrm')extra.push(...D.isrows.map(r=>['isrows',r]),...D.isscen.map(r=>['isscen',r]));return [...rs.map(r=>['risks',r]),...ks.map(r=>['kris',r]),...extra]}]),['All risks · no domain',()=>[...D.risks.filter(r=>!domOf(r)).map(r=>['risks',r]),...D.kris.filter(k=>!kriDoms(k).length).map(r=>['kris',r])]]]],
+  ['Risk',[...RISK_DOMAINS.map(([m,d])=>[MODS[m].name,()=>{const rs=D.risks.filter(r=>domOf(r)===d);const ks=D.kris.filter(k=>kriIn(k,d));const extra=[...D.rscen.filter(s=>domOf(s)===d).map(r=>['rscen',r])];if(m==='csrm')extra.push(...D.isrows.map(r=>['isrows',r]),...D.isscen.map(r=>['isscen',r]));return [...rs.map(r=>['risks',r]),...ks.map(r=>['kris',r]),...extra]}]),['Risk appetite statements',()=>D.appet.map(r=>['appet',r])],['All risks · no domain',()=>[...D.risks.filter(r=>!domOf(r)).map(r=>['risks',r]),...D.kris.filter(k=>!kriDoms(k).length).map(r=>['kris',r])]]]],
   ['Compliance',[['Regulatory Review (assessments, results, actions)',()=>[...D.assessments.map(r=>['assessments',r]),...D.results.map(r=>['results',r]),...D.actions.map(r=>['actions',r])]],['Assurance',()=>[...D.engagements.map(r=>['engagements',r]),...D.aitems.map(r=>['aitems',r])]],['Remediation (findings, CPARs, risk acceptances)',()=>D.findings.filter(f=>f.rtype!=='POA&M').map(r=>['findings',r])],['POA&M (plans and risk treatment plans)',()=>D.findings.filter(f=>f.rtype==='POA&M').map(r=>['findings',r])]]],
+  ['Report',[['Committee packs and decisions',()=>[...D.packs.map(r=>['packs',r]),...D.pdecs.map(r=>['pdecs',r])]]]],
   ['Management Systems',[['Contract Management (contracts and their obligations)',()=>[...contracts().map(r=>['laws',r]),...oblsOfKind('Contract').map(r=>['obligations',r])]],['Data Privacy (activities, data inventory, DSARs, DPIAs)',()=>[...D.activities.map(r=>['activities',r]),...D.pdata.map(r=>['pdata',r]),...D.dsars.map(r=>['dsars',r]),...D.dpias.map(r=>['dpias',r])]],['Incidents',()=>D.incidents.map(r=>['incidents',r])],['Third parties (assessments, questionnaires)',()=>[...D.tpa.map(r=>['tpa',r]),...D.qns.map(r=>['qns',r])]],['Cybersecurity (scans, pen tests)',()=>[...D.scans.map(r=>['scans',r]),...D.pentests.map(r=>['pentests',r])]],['Continuity',()=>[...D.bia.map(r=>['bia',r]),...D.bplans.map(r=>['bplans',r]),...D.exercises.map(r=>['exercises',r]),...D.crises.map(r=>['crises',r])]],['Documents',()=>[...D.docs.map(r=>['docs',r]),...D.dreqs.map(r=>['dreqs',r]),...D.dvers.map(r=>['dvers',r]),...D.acks.map(r=>['acks',r])]]]],
   ['Shared',[['Asset register (master data)',()=>D.systems.map(r=>['systems',r]),1],['Sites (master data, used by Facility Management)',()=>D.sites.map(r=>['sites',r]),1],['Third parties / vendors (master)',()=>D.parties.map(r=>['parties',r]),1],['Business processes (master)',()=>D.processes.map(r=>['processes',r]),1],['Attachments, comments and links',()=>[...D.attachments.map(r=>['attachments',r]),...D.comments.map(r=>['comments',r]),...D.links.map(r=>['links',r])]]]]];
 function clearData(){const G=CLEAR_GROUPS();let i=0;const items=[];const body=G.map(([g,es])=>`<div class="secttl">${esc(g)}</div>`+es.map(e=>{const n=e[1]().length;items.push(e);return `<label style="display:flex;gap:8px;padding:3px 0" class="sm"><input type="checkbox" class="cd" data-i="${i++}" data-m="${e[2]?1:0}" ${n?'':'disabled'}> <span style="flex:1">${esc(e[0])}</span><span class="mono">${n}</span></label>`}).join('')).join('');
@@ -7937,8 +8368,8 @@ const n=(x,w,p)=>x+' '+(x===1?w:p||w+'s');
 const LEAD=90;   // reviews, tests and expiry dates appear this many days ahead; assigned tasks always appear
 const RESTRICT={dsars:['ropa'],incidents:['inc','ropa']};   // only people with a role in these modules may see them
 // collections the engine reads, and where they are stored
-const PATHS={config:'config',members:'members',presence:'presence',staff:'staff',units:'units',parties:'parties',processes:'processes',systems:'systems',sites:'modules/fac/sites',activities:'activities',dsars:'modules/ropa/dsars',dpias:'modules/ropa/dpias',laws:'modules/lrc/laws',lreviews:'modules/lrc/lreviews',assessments:'modules/lrc/assessments',actions:'modules/lrc/actions',docs:'modules/dcc/docs',dreqs:'modules/dcc/requests',dvers:'modules/dcc/versions',acks:'modules/dcc/acks',controls:'modules/ctl/controls',evidence:'modules/ctl/evidence',ctests:'modules/ctl/tests',findings:'modules/fnd/findings',engagements:'modules/asr/engagements',risks:'modules/rsk/risks',kris:'modules/rsk/kris',incidents:'modules/inc/incidents',tpa:'modules/tpm/assessments',srv:'modules/tpm/services',bia:'modules/bcm/bia',bplans:'modules/bcm/plans',crises:'modules/bcm/crises'};
-const KIND={actions:'Compliance action',findings:'Finding',risks:'Risk',controls:'Control',evidence:'Evidence',ctests:'Control test',docs:'Document',dreqs:'Document request',dsars:'Data subject request',dpias:'DPIA',activities:'Processing activity',incidents:'Incident',assessments:'Gap assessment',engagements:'Engagement',tpa:'Vendor assessment',parties:'Third party',srv:'Service',laws:'Law',lreviews:'Register review',kris:'KRI',bplans:'Continuity plan',bia:'Business impact analysis',crises:'Crisis',systems:'Asset',sites:'Site',presence:'Access request'};
+const PATHS={config:'config',members:'members',presence:'presence',staff:'staff',units:'units',parties:'parties',processes:'processes',systems:'systems',sites:'modules/fac/sites',activities:'activities',dsars:'modules/ropa/dsars',dpias:'modules/ropa/dpias',laws:'modules/lrc/laws',lreviews:'modules/lrc/lreviews',assessments:'modules/lrc/assessments',actions:'modules/lrc/actions',docs:'modules/dcc/docs',dreqs:'modules/dcc/requests',dvers:'modules/dcc/versions',acks:'modules/dcc/acks',controls:'modules/ctl/controls',evidence:'modules/ctl/evidence',ctests:'modules/ctl/tests',findings:'modules/fnd/findings',engagements:'modules/asr/engagements',risks:'modules/rsk/risks',kris:'modules/rsk/kris',appet:'modules/rsk/appetite',pdecs:'modules/rpt/decisions',incidents:'modules/inc/incidents',tpa:'modules/tpm/assessments',srv:'modules/tpm/services',bia:'modules/bcm/bia',bplans:'modules/bcm/plans',crises:'modules/bcm/crises'};
+const KIND={actions:'Compliance action',findings:'Finding',risks:'Risk',controls:'Control',evidence:'Evidence',ctests:'Control test',docs:'Document',dreqs:'Document request',dsars:'Data subject request',dpias:'DPIA',activities:'Processing activity',incidents:'Incident',assessments:'Gap assessment',engagements:'Engagement',tpa:'Vendor assessment',parties:'Third party',srv:'Service',laws:'Law',lreviews:'Register review',kris:'KRI',appet:'Risk appetite statement',pdecs:'Committee decision',bplans:'Continuity plan',bia:'Business impact analysis',crises:'Crisis',systems:'Asset',sites:'Site',presence:'Access request'};
 const canRead=(p,k)=>!RESTRICT[k]||!!p&&(p.admin||RESTRICT[k].some(m=>arr(p.eff[m]).length));
 
 /* overdue findings go up: [days late for the unit head, days late for management] */
@@ -7988,6 +8419,8 @@ function items(D,people,today,now){
 
   const ism=cfg.isms||{},cycles=arr(ism.cycles),cyc=ism.currentCycle||(cycles.length?cycles[cycles.length-1].id:'');
   for(const r of rows('risks'))if(r.status!=='Closed'&&(!cycles.length||(r.cycle||r.isCycle||cycles[0].id)===cyc))task('risks',r,r.owner,'Review the risk',r.nextReview,{lead:1});
+  for(const r of rows('appet')){const o={title:(r.category||r.scope||'')};if(r.status==='Approved')task('appet',r,r.owner,'Review the appetite statement',r.nextReview,{lead:1,...o});else if(r.status==='Submitted')approve('appet',r,'rsk',['settings'],r.submittedBy,'Record the approval of the appetite statement',o);else if(r.status==='Draft'&&r.returnNote)task('appet',r,r.owner,'Correct the appetite statement','',o)}
+  for(const r of rows('pdecs'))if(!['Done','Cancelled'].includes(r.status))task('pdecs',r,r.owner,'Carry out the committee decision',r.due,{title:r.decision||'',sub:r.committee||''});
   for(const r of rows('kris')){if(r.kind==='calc'||!r.owner)continue;const back=r.frequency==='Quarterly'?((+today.slice(5,7)-1)%3)+1:1;const p=new Date(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1-back,1)).toISOString().slice(0,7);
     if(!arr(r.readings).some(x=>String(x.period||'')>=p&&x.value!==''&&x.value!=null))task('kris',r,r.owner,'Record the reading for '+new Date(p+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}),'')}
 
@@ -8135,10 +8568,10 @@ function vRecLink(v){const i=v.indexOf('-'),k=v.slice(0,i),id=v.slice(i+1);PAGE.
 /* ===================== global search ===================== */
 const GS={open:false,q:'',type:'',i:0,res:[],idx:{}};
 const GS_SKIP=['config','members','presence','audit','links','attachments','comments','results','acks','aitems','lscreen','dvers'];
-const GS_NOKEY=new Set(['id','createdBy','updatedBy','createdAt','updatedAt','history','assessHist','tests','qs','answers','versions','draft','snapshot','uid','authorUid']);
+const GS_NOKEY=new Set(['id','createdBy','updatedBy','createdAt','updatedAt','history','assessHist','tests','qs','answers','versions','draft','snapshot','hash','kriLimits','uid','authorUid']);
 const riskModOf=r=>{const d=domOf(r)||(r.domain||'');const x=RISK_DOMAINS.find(y=>y[1]===d);return x?x[0]:'rsk'};
 function canSeeRec(k,r){if(isAdmin())return true;if(!EGRC_WORK.canRead(work().people[S.me.id]||{eff:{}},k)&&!S.ro)return false;if(MASTER_COLS.includes(k))return true;
-  if(k==='laws')return can(srcKindMod(r),'view');if(k==='obligations')return can(oblKindMod(R('laws',r.law)),'view');if(k==='findings')return can('fnd','view')||(r.rtype==='POA&M'&&can('poa','view'));
+  if(k==='packs')return pkSee();if(k==='appet')return can('rsk','view');if(k==='laws')return can(srcKindMod(r),'view');if(k==='obligations')return can(oblKindMod(R('laws',r.law)),'view');if(k==='findings')return can('fnd','view')||(r.rtype==='POA&M'&&can('poa','view'));
   if(['risks','kris','rscen'].includes(k))return can('rsk','view')||can(riskModOf(r),'view');if(k==='docs'&&r.type==='Policy'&&can('pol','view'))return true;return !C[k].mod||can(C[k].mod,'view')}
 function gsText(v,d=0){if(v==null||typeof v==='boolean')return '';if(typeof v==='string'){const s=IX.staff[v];return s?s.name:v}if(typeof v==='number')return String(v);if(d>2)return '';return (Array.isArray(v)?v:Object.entries(v).filter(([k])=>!GS_NOKEY.has(k)).map(e=>e[1])).map(x=>gsText(x,d+1)).filter(Boolean).join(' · ')}
 const gsNorm=s=>String(s||'').normalize('NFC').toLowerCase();
@@ -8198,13 +8631,239 @@ async function remTest(){try{const r=await window.EGRC_REMIND.test();toast(TX("T
 async function remSave(){const o=collect(remF(),{});const a=+o.ahead,e=+o.escalate;if(o.ahead===''||!(a>=0&&a<=60))return toast(TX("Days ahead must be between 0 and 60."),'bad');if(!(e>=0&&e<=365))return toast(TX("Days overdue must be between 0 and 365."),'bad');
   try{await setCfg('org',{...CFG('org'),reminders:{on:o.on==='Yes',freq:o.freq||'workdays',hour:+o.hour||8,ahead:Math.round(a),escalate:Math.round(e),titles:o.titles!=='No'}},'email reminders changed');ui('rem').draft=null;render();toast(TX("Saved"))}catch(x){}}
 
+/* ===================== Traceability (R3): obligation, control, evidence, risk, finding, action =====================
+   Read only. It follows the links people made in the registers and shows where a link is missing. */
+const TR={v:''};const TR_KEYS=['obligations','controls','evidence','ctests','risks','findings','actions','laws','kris','appet','config'];
+const push=(m,k,x)=>{const a=m[k]=m[k]||[];if(!a.includes(x))a.push(x)};
+function trIdx(){const v=TR_KEYS.map(k=>IDX_VER[k]||0).join('.')+today();if(TR.v===v)return TR;const t={v,co:{},cn:{},rc:{},fo:{},fc:{},fr:{},ao:{},tc:{},kids:{},pr:{}};
+  for(const c of D.controls)if(c.status!=='Retired')for(const o of arr(c.obligations))push(t.co,o,c);
+  for(const o of D.obligations)for(const id of arr(o.controlsIn)){const c=R('controls',id);if(c&&c.status!=='Retired'&&!(t.co[o.id]||[]).includes(c)){push(t.cn,o.id,c);push(t.cn,'c:'+c.id,o)}}
+  for(const r of D.risks)for(const c of arr(r.controls))push(t.rc,c,r);
+  for(const x of D.ctests)push(t.tc,x.control,x);
+  for(const f of D.findings){if(f.parentFinding)push(t.kids,f.parentFinding,f);if(f.rtype==='POA&M'&&f.source==='Risk treatment'){arr(f.risks).forEach(r=>push(t.pr,r,f));continue}if(!isIssue(f))continue;
+    arr(f.obligations).forEach(o=>push(t.fo,o,f));arr(f.controls).forEach(c=>push(t.fc,c,f));arr(f.risks).forEach(r=>push(t.fr,r,f));
+    if(f.sourceCol==='risks')push(t.fr,f.sourceId,f);if(f.sourceCol==='ctests'){const x=R('ctests',f.sourceId);if(x)push(t.fc,x.control,f)}}
+  for(const a of D.actions)for(const o of arr(a.obligation))push(t.ao,o,a);
+  Object.assign(TR,t);return TR}
+/* CPARs and plans under a finding */
+const trPlans=f=>{const t=trIdx(),out=[];const walk=id=>(t.kids[id]||[]).forEach(x=>{if(!out.includes(x)){out.push(x);walk(x.id)}});walk(f.id);if(f.rtype!=='Finding'&&f.rtype)out.unshift(f);return out.filter(x=>x.status!=='Cancelled')};
+const trTests=c=>(trIdx().tc[c.id]||[]).filter(x=>x.status==='Signed off').sort(by(x=>x.performedOn||'',-1));
+const trOper=c=>trTests(c).some(tOper);
+const trLive=f=>fOpen(f);
+/* everything linked to one record. risks and findings that are closed stay visible; gaps look at open ones only */
+function traceOf(k,id){const t=trIdx(),r=R(k,id),U=a=>uniq(a.flat());const x={k,id,r,obligations:[],controls:[],named:[],risks:[],findings:[],plans:[],acts:[]};if(!r)return x;const get=(k,ids)=>uniq(arr(ids)).map(i=>R(k,i)).filter(Boolean);
+  if(k==='obligations'){x.obligations=[r];x.controls=t.co[id]||[];x.named=t.cn[id]||[]}
+  if(k==='controls'){x.controls=[r];x.obligations=U([get('obligations',r.obligations),t.cn['c:'+id]||[]]);x.named=[]}
+  if(k==='risks'){x.risks=[r];x.controls=get('controls',r.controls).filter(c=>c.status!=='Retired')}
+  if(k==='findings'){const root=chainOf(r)[0]||r;x.findings=isIssue(root)?[root]:[];const all=[r,root];const tc=all.filter(f=>f.sourceCol==='ctests').map(f=>(R('ctests',f.sourceId)||{}).control);x.controls=get('controls',[...all.flatMap(f=>arr(f.controls)),...tc]);x.obligations=get('obligations',all.flatMap(f=>arr(f.obligations)));x.risks=get('risks',all.flatMap(f=>[...arr(f.risks),f.sourceCol==='risks'?f.sourceId:'']).filter(Boolean));if(!x.findings.length)x.plans=[root]}
+  const cs=U([x.controls,x.named]);if(['risks','findings'].includes(k))x.obligations=U([x.obligations,get('obligations',x.controls.flatMap(c=>arr(c.obligations)))]);
+  if(k!=='risks')x.risks=U([x.risks,cs.flatMap(c=>t.rc[c.id]||[])]);
+  if(k!=='findings')x.findings=U([k==='obligations'?t.fo[id]||[]:[],cs.flatMap(c=>t.fc[c.id]||[]),(k==='obligations'?[]:x.risks).flatMap(q=>t.fr[q.id]||[])]);
+  x.acts=k==='obligations'?t.ao[id]||[]:k==='findings'?[]:[];
+  x.plans=U([x.plans,x.findings.flatMap(trPlans),(k==='findings'?[]:x.risks).flatMap(q=>t.pr[q.id]||[])]).filter(p=>!x.findings.includes(p)||p.rtype!=='Finding');return x}
+/* what is missing on the way: [key, text] */
+const TR_GAPS={nolink:'Linked to nothing',noctl:'No control',named:'Control not mapped back',noev:'No current evidence',notest:'No signed-off test',noplan:'Finding without a plan',rnoplan:'Risk above appetite without a plan'};
+function trGaps(x){const g=[];const impl=x.controls.filter(c=>c.status==='Implemented');const add=(k,on)=>{if(on)g.push(k)};
+  if(x.k==='obligations'&&!oblInScope(x.r))return g;
+  if(x.k==='obligations')add('noctl',!x.controls.length);if(x.k==='risks')add('noctl',riskOpen(x.r)&&!x.controls.length);
+  add('named',x.named.length>0);if(x.k==='controls')add('nolink',x.r.status!=='Retired'&&!x.obligations.length&&!x.risks.length);if(x.k==='findings')add('nolink',!x.obligations.length&&!x.controls.length&&!x.risks.length);
+  add('noev',impl.some(c=>!latestEvidence(c.id)));add('notest',impl.some(c=>!trOper(c)));
+  add('noplan',x.findings.some(f=>trLive(f)&&!trPlans(f).length));add('rnoplan',(x.k==='risks'?x.risks:x.k==='findings'?[]:x.risks).some(needsPlan));return g}
+const trSee=(k,r)=>!!r&&canSeeRec(k,r);
+/* number only, without the name, when the reader has no access to the record */
+const trRef=(k,r)=>trSee(k,r)?`<a href="javascript:void 0" class="ref" title="${esc(C[k].title(r))}" onclick="event.stopPropagation();closeModal();openRec(${js(k)},${js(r.id)})">${esc(r.ref||'?')}</a>`:`<span class="ref mut" title="${TX("You have no access to this record")}">${esc(r.ref||'?')}</span>`;
+const trCell=(k,rs,n=3)=>rs.length?rs.slice(0,n).map(r=>trRef(k,r)).join(' ')+(rs.length>n?` <span class="mut xs">+${rs.length-n}</span>`:''):'<span class="faint">—</span>';
+const trGapPills=g=>g.map(k=>pill(TR_GAPS[k],k==='named'?'amb':'red')).join(' ');
+const TR_FROM=[['obligations','Obligations'],['controls','Controls'],['risks','Risks'],['findings','Findings']];
+const trRows=u=>{let rs=u.from==='obligations'?D.obligations.filter(oblInScope):u.from==='controls'?D.controls.filter(c=>c.status!=='Retired'):u.from==='risks'?D.risks.filter(r=>riskOpen(r)&&inCyc(r)):D.findings.filter(f=>isIssue(f)&&fOpen(f));
+  rs=rs.filter(r=>trSee(u.from,r));if(u.src&&u.from==='obligations')rs=rs.filter(o=>o.law===u.src);return rs.map(r=>{const x=traceOf(u.from,r.id);x.ref=r.ref;x.gaps=trGaps(x);return x})};
+const trEv=c=>{const e=latestEvidence(c.id),t=trTests(c)[0];return {e,t}};
+function vTrace(){const id='rpt-tr';const u=ui(id);u.from=u.from||'obligations';const all=trRows(u);const cur=u.from;
+  PAGE.acts=btn(TX("CSV"),'trCsv()');
+  const ks=Object.keys(TR_GAPS).filter(k=>all.some(x=>x.gaps.includes(k)));if(u.chip&&!['ok','gap',...ks].includes(u.chip))u.chip='';
+  const cf=chipFilter(id,all,[['',TX("All"),()=>true],['gap',TX("With a gap"),x=>x.gaps.length],['ok',TX("Complete"),x=>!x.gaps.length],...ks.map(k=>[k,TR_GAPS[k],x=>x.gaps.includes(k)])]);
+  let h=banner('info',`<div class="grow">${TX("Each row follows one record through the registers: the obligation, the controls that meet it, their tests and evidence, the risks they reduce, the findings raised and the actions that fix them. Open a row to see the full chain.")}</div>`);
+  h+=`<div class="chips">${TR_FROM.map(([k,l])=>`<span class="chip ${cur===k?'on':''}" onclick="Object.assign(ui('${id}'),{from:'${k}',chip:'',limit:200,sort:null});render()">${esc(TX("Start from {0}",LANG==='th'?TX(l):l.toLowerCase()))}</span>`).join('')}</div>`;
+  h+=`<div class="bar">${searchBox(id)}${cur==='obligations'?selFilter(id,'src','All sources',D.laws.filter(l=>oblsOf(l.id).some(oblInScope)).map(l=>[l.id,lbl('laws',l.id)])):''}</div>${cf.html}`;
+  const evc=x=>{const cs=x.controls;if(!cs.length)return '<span class="faint">—</span>';const e=cs.filter(c=>latestEvidence(c.id)).length,t=cs.filter(c=>trTests(c).length).length;return `<span class="xs">${TX("{0} of {1} tested",t,cs.length)}<br>${TX("{0} of {1} with evidence",e,cs.length)}</span>`};
+  const col1={obligations:['Obligation','obligations'],controls:['Control','controls'],risks:['Risk','risks'],findings:['Finding','findings']}[cur];
+  const cols=[[col1[0],x=>`<span class="ref">${esc(x.r.ref||'')}</span> ${esc(trunc(C[cur].title(x.r),80))}`,{cls:'wrapcell',sort:x=>x.r.ref||''}]];
+  if(cur!=='obligations')cols.push(['Obligations',x=>trCell('obligations',x.obligations)]);if(cur!=='controls')cols.push(['Controls',x=>trCell('controls',[...x.controls,...x.named])]);
+  cols.push(['Tests and evidence',evc]);if(cur!=='risks')cols.push(['Risks',x=>trCell('risks',x.risks)]);if(cur!=='findings')cols.push(['Findings',x=>trCell('findings',x.findings)]);
+  cols.push(['Actions',x=>[...x.acts.map(a=>trRef('actions',a)),...x.plans.map(p=>trRef('findings',p))].slice(0,3).join(' ')+(x.acts.length+x.plans.length>3?` <span class="mut xs">+${x.acts.length+x.plans.length-3}</span>`:'')||'<span class="faint">—</span>'],['Gaps',x=>trGapPills(x.gaps)||pill('Complete','grn'),{sort:x=>x.gaps.length}]);
+  return h+`<div class="card"><div class="bd flush">${list(id,cf.rows,cols,{onRow:x=>`trShow(${js(cur)},${js(x.id)})`,text:x=>[x.r.ref,C[cur].title(x.r),...x.controls.map(c=>c.ref),...x.obligations.map(c=>c.ref),...x.risks.map(c=>c.ref),...x.findings.map(c=>c.ref)].join(' '),empty:empty(TX("Nothing to trace yet"),TX("Add records to this register first."))})}</div></div>`}
+function trShow(k,id){const r=R(k,id);if(!r)return;const x=traceOf(k,id),g=trGaps(x);const T=(kk,q)=>trSee(kk,q)?`<span>${esc(trunc(C[kk].title(q),110))}</span>`:`<span class="mut sm">${TX("No access to this register")}</span>`;
+  const row=(kk,q,extra='')=>`<div class="${q.id===id?'b':''}">${trRef(kk,q)} ${T(kk,q)} ${extra}</div>`;const none=t=>`<div class="sm mut">${t}</div>`;
+  const step=(n,t,rows,no)=>`<div class="trs"><div class="trn">${n}</div><div class="grow"><div class="secttl" style="margin:0 0 4px">${esc(TX(t))} · ${rows.length}</div>${rows.length?`<div class="list1">${rows.slice(0,40).join('')}</div>${rows.length>40?none(TX("and {0} more",rows.length-40)):''}`:none(no)}</div></div>`;
+  const cs=[...x.controls,...x.named];const te=cs.flatMap(c=>{const {e,t}=trEv(c);const o=[];if(t)o.push(`<div>${trRef('ctests',t)} ${pill(tOverall(t)||t.status)} <span class="sm mut">${esc(c.ref)} · ${esc([tv(t.scope),fmtD(t.performedOn)].filter(Boolean).join(' · '))}</span></div>`);if(e)o.push(`<div>${trRef('evidence',e)} ${T('evidence',e)} <span class="sm mut">${esc(c.ref)}${e.validUntil?' · '+TX("valid until {0}",esc(fmtD(e.validUntil))):''}</span></div>`);if(c.status==='Implemented'&&!t)o.push(`<div>${pill('No signed-off test','red')} <span class="sm mut">${esc(c.ref)}</span></div>`);if(c.status==='Implemented'&&!e)o.push(`<div>${pill('No current evidence','red')} <span class="sm mut">${esc(c.ref)}</span></div>`);return o});
+  const acts=[...x.acts.map(a=>row('actions',a,`${pill(a.status)} ${dueTxt(a.due,a.status==='Done')}`)),...x.plans.flatMap(p=>[row('findings',p,`${pill(rtypeName(p),'blu')} ${pill(p.status)}`),...arr(p.milestones).map(m=>`<div style="padding-left:18px"><span class="ref">${esc(m.ref||'')}</span> ${trSee('findings',p)?esc(trunc(m.title||'',90)):''} ${pill(m.status||'Not started')} ${dueTxt(m.due,m.status==='Done')}</div>`)])];
+  modal({title:TX("Trace · {0}",r.ref||''),size:'wide',noFocus:1,body:`${g.length?banner('warn',`<div class="grow"><b>${TX("Gaps:")}</b> ${trGapPills(g)}</div>`):x.k==='obligations'&&!oblInScope(r)?banner('info',`<div class="grow">${TX("This obligation is out of scope, so no control is expected.")}</div>`):banner('ok',`<div class="grow">${TX("No link is missing in this chain.")}</div>`)}
+   ${step(1,'Obligations',x.obligations.map(o=>row('obligations',o,`<span class="sm mut">${esc((srcOf(o)||{}).short||'')}</span>`)),TX("Not linked to an obligation."))}${step(2,'Controls',cs.map(c=>row('controls',c,`${pill(c.status||'Planned')} ${x.named.includes(c)?pill('Not mapped back','amb'):''}`)),TX("No control."))}${step(3,'Tests and evidence',te,TX("No tests or evidence."))}${step(4,'Risks',x.risks.map(q=>row('risks',q,`${scorePill(resS(q))} ${riskOpen(q)&&riskAbove(q)?pill(riskOut(q)?'Outside tolerance':'Above appetite',riskOut(q)?'red':'amb'):''}`)),TX("Not linked to a risk."))}${step(5,'Findings',x.findings.map(f=>row('findings',f,`${sevPill(f.severity)} ${pill(f.status)}`)),TX("No findings."))}${step(6,'Actions',acts,TX("No actions."))}`,foot:`<button class="btn" onclick="closeModal()">${TX("Close")}</button>`})}
+function trCsv(){const u=ui('rpt-tr');const all=trRows(u);const see=(k,q)=>q.ref||'';inEn(()=>csvDl('traceability-'+u.from+'-'+today()+'.csv',['Start','Title','Obligations','Controls','Controls named but not mapped back','Signed-off tests','Current evidence','Risks','Findings','Actions and plans','Gaps'],all.map(x=>[x.r.ref,C[u.from].title(x.r),x.obligations.map(o=>see('obligations',o)).join('; '),x.controls.map(c=>c.ref).join('; '),x.named.map(c=>c.ref).join('; '),x.controls.flatMap(trTests).map(t=>t.ref).join('; '),x.controls.map(c=>latestEvidence(c.id)).filter(Boolean).map(e=>e.ref).join('; '),x.risks.map(r=>r.ref).join('; '),x.findings.map(f=>f.ref).join('; '),[...x.acts,...x.plans].map(a=>a.ref).join('; '),x.gaps.map(g=>TR_GAPS[g]).join('; ')])));audit('rpt','export','traceability',null,u.from+': '+all.length+' rows')}
+for(const k of ['obligations','controls','risks','findings']){const f=DACTS[k];DACTS[k]=Object.assign(r=>(f?f(r):'')+(can('rpt','view')?btn(TX("Trace"),`trShow(${js(k)},${js(r.id)})`):''),f||{})}
+
+/* ===================== Gaps in the registers (R3): records nothing links to, or with a link missing ===================== */
+const refsMissing=()=>{const out=[];for(const k of ['obligations','controls','evidence','ctests','risks','kris','findings','actions','appet','assessments','engagements','incidents','rscen']){for(const r of D[k]){let fs;try{fs=schemaFor(k,r)}catch(e){continue}const bad=[];for(const f of fs){if(!f||!f.k)continue;const t=f.t==='ref'||f.t==='refs'?f.o:f.t==='obl'?'obligations':f.t==='staff'?'staff':'';if(!t||!IX[t])continue;const n=arr(r[f.k]).filter(i=>typeof i==='string'&&i&&!R(t,i)).length;if(n)bad.push(f.l)}if(bad.length)out.push({k,r,note:uniq(bad).map(l=>TX(l)).join(', ')})}}return out};
+const GAP_CHECKS=[
+ ['obl_ctl','Obligations with no control','Nobody can show how the obligation is met.',()=>D.obligations.filter(o=>oblInScope(o)&&covOf(o.id)==='No control').map(r=>({k:'obligations',r}))],
+ ['obl_named','Controls named on an obligation but not mapped to it','Coverage does not count them. Open the control and add the obligation.',()=>{const t=trIdx();return D.obligations.filter(o=>oblInScope(o)&&(t.cn[o.id]||[]).length).map(r=>({k:'obligations',r,note:t.cn[r.id].map(c=>c.ref).join(', ')}))}],
+ ['ctl_ev','Implemented controls without current evidence','The control is claimed but there is nothing to show an auditor.',()=>D.controls.filter(c=>c.status==='Implemented'&&!latestEvidence(c.id)).map(r=>({k:'controls',r}))],
+ ['ctl_test','Implemented controls without a signed-off test of operation','No one has confirmed that the control works in practice.',()=>D.controls.filter(c=>c.status==='Implemented'&&!trOper(c)).map(r=>({k:'controls',r}))],
+ ['ctl_alone','Controls linked to no obligation and no risk','Either a link is missing or the control is not needed.',()=>{const t=trIdx();return D.controls.filter(c=>c.status!=='Retired'&&!arr(c.obligations).some(o=>R('obligations',o))&&!(t.cn['c:'+c.id]||[]).length&&!(t.rc[c.id]||[]).length).map(r=>({k:'controls',r}))}],
+ ['rsk_ctl','Open risks with no control','Nothing is recorded that reduces the risk.',()=>D.risks.filter(r=>riskOpen(r)&&inCyc(r)&&!arr(r.controls).some(c=>R('controls',c))).map(r=>({k:'risks',r}))],
+ ['rsk_plan','Risks that need a treatment plan','The risk is above appetite or marked Mitigate, and no plan is open.',()=>D.risks.filter(r=>inCyc(r)&&needsPlan(r)).map(r=>({k:'risks',r}))],
+ ['fnd_plan','Open findings without a CPAR or action plan','Nobody has committed to a fix.',()=>D.findings.filter(f=>isIssue(f)&&fOpen(f)&&!trPlans(f).length).map(r=>({k:'findings',r}))],
+ ['fnd_alone','Open findings linked to no obligation, control or risk','The effect on compliance and risk is not visible.',()=>D.findings.filter(f=>isIssue(f)&&fOpen(f)).filter(f=>{const x=traceOf('findings',f.id);return !x.obligations.length&&!x.controls.length&&!x.risks.length}).map(r=>({k:'findings',r}))],
+ ['kri_alone','KRIs linked to no risk and no appetite statement','A red reading would not reach anyone who can act on it.',()=>{const s=new Set([...D.risks.length?D.kris.filter(k=>arr(k.risks).some(r=>R('risks',r))).map(k=>k.id):[],...D.appet.filter(a=>a.status==='Approved').flatMap(a=>arr(a.kris))]);return D.kris.filter(k=>!s.has(k.id)).map(r=>({k:'kris',r}))}],
+ ['app_none','Risk domains without an approved appetite statement','The limit in use was set in the app, not by a committee.',()=>RISK_DOMAINS.filter(d=>!(AP_BY[d[1]]||{})._).map(d=>({name:d[1],go:'rsk-appetite'}))],
+ ['ref_gone','Records that point to a deleted record','The link shows as missing. Open the record and pick another one.',refsMissing]];
+const gapItems=c=>{try{return c[3]()}catch(e){console.error(c[0],e);return []}};
+function vGaps(){const id='rpt-gap';const u=ui(id);const rs=GAP_CHECKS.map(c=>({id:c[0],c,items:gapItems(c)}));const first=rs.find(x=>x.items.length);u.sel=u.sel||(first||rs[0]).id;const s=rs.find(x=>x.id===u.sel);
+  PAGE.acts=btn(TX("CSV"),'gapCsv()');const bad=rs.filter(x=>x.items.length);
+  let h=kpis([kpi(bad.length,TX("Checks with a gap"),{cls:bad.length?'amb':'grn',s:TX("of {0}",rs.length)}),kpi(sum(rs,x=>x.items.length),TX("Records to fix"))]);
+  h+=card(TX("Checks"),`<div class="tw"><table class="t"><thead><tr><th>${TX("Check")}</th><th class="n">${TX("Records")}</th><th>${TX("Why it matters")}</th></tr></thead><tbody>${rs.map(x=>`<tr class="r ${x.id===u.sel?'on':''}" ${x.id===u.sel?'style="background:var(--acc-soft)" aria-selected="true"':''} onclick="ui('${id}').sel=${js(x.id)};ui('${id}').limit=200;render()"><td class="wrapcell"><b>${esc(TX(x.c[1]))}</b></td><td class="n">${x.items.length?`<span class="pill amb">${x.items.length}</span>`:`<span class="pill grn">0</span>`}</td><td class="sm mut wrapcell">${esc(TX(x.c[2]))}</td></tr>`).join('')}</tbody></table></div>`,{flush:1});
+  h+=card(TX(s.c[1])+' · '+s.items.length,s.items.length?list(id,s.items.map(x=>({...x,id:x.r?x.r.id:x.name})),[['Ref',x=>x.r?trRef(x.k,x.r):'',{sort:x=>x.r?x.r.ref||'':x.name}],['Record',x=>x.r?trSee(x.k,x.r)?esc(trunc(C[x.k].title(x.r),120)):`<span class="mut sm">${TX("No access to this register")}</span>`:esc(tv(x.name)),{cls:'wrapcell'}],['Register',x=>x.r?esc(TX(C[x.k].name)):''],['Owner',x=>x.r?esc(staffName(x.r.owner)||''):''],['Detail',x=>x.note?esc(x.note):x.r&&x.r.status?pill(x.r.status):'']],{onRow:x=>x.r?trSee(x.k,x.r)?`openRec(${js(x.k)},${js(x.r.id)})`:'void 0':`go(${js(x.go)})`}):`<div class="mut sm">${TX("Nothing to fix here.")}</div>`,{flush:s.items.length>0});return h}
+function gapCsv(){inEn(()=>{const rows=GAP_CHECKS.flatMap(c=>gapItems(c).map(x=>[c[1],x.r?C[x.k].name:'Risk domain',x.r?x.r.ref||'':'',x.r?trSee(x.k,x.r)?C[x.k].title(x.r):'':x.name,x.r?staffName(x.r.owner):'',x.note||'']));csvDl('register-gaps-'+today()+'.csv',['Check','Register','Ref','Record','Owner','Detail'],rows);audit('rpt','export','register gaps',null,rows.length+' rows')})}
+
+/* ===================== Committee packs (R3) =====================
+   A pack (PCK-) is a report for one committee and one period. While it is a draft its figures are live. Freezing
+   stores the whole content as one text with a SHA-256 fingerprint, so a later look shows exactly what the committee saw.
+   The content is stored as data with English words and plain dates and drawn in the reader's language. */
+const PK_TYPES=['Audit Committee','Risk Committee','ISMS management review'];const PK_MAX=25;
+/* sections: [key, title, what to write when the platform has no figures for it] */
+const PK_SEC={'Audit Committee':[['sum','Summary'],['dec','Decisions from earlier meetings'],['aud','Audits and compliance reviews'],['fnd','Findings and corrective actions'],['ctl','Controls and testing'],['cov','Compliance coverage'],['rsk','Risks outside appetite and accepted risks'],['inc','Incidents and regulatory reports'],['gap','Gaps in the registers']],
+ 'Risk Committee':[['sum','Summary'],['dec','Decisions from earlier meetings'],['app','Position against risk appetite'],['top','Top risks'],['mov','Changes in the risk register'],['kri','Key risk indicators'],['trt','Treatment plans'],['acc','Accepted risks'],['inc','Incidents and regulatory reports'],['bcm','Continuity and crises'],['tpm','Third parties']],
+ 'ISMS management review':[['sum','Summary'],['dec','9.3.2 a) Actions from previous management reviews'],['chg','9.3.2 b) Changes in external and internal issues','Describe changes that affect the ISMS: the organisation, technology, threats, laws.'],['par','9.3.2 c) Changes in needs and expectations of interested parties','Describe new or changed requirements from customers, regulators, staff and suppliers.'],['nc','9.3.2 d) 1) Nonconformities and corrective actions'],['mon','9.3.2 d) 2) Monitoring and measurement results'],['aud','9.3.2 d) 3) Audit results'],['obj','9.3.2 d) 4) Fulfilment of information security objectives','The platform holds no register of objectives. State each objective and whether it was met.'],['fbk','9.3.2 e) Feedback from interested parties','Summarise feedback from customers, regulators, staff and suppliers.'],['rsk','9.3.2 f) Risk assessment results and treatment plan status'],['imp','9.3.2 g) Opportunities for continual improvement','Propose improvements for the review to decide on.'],['out','9.3.3 Results of the review','State the decisions on improvement and any changes needed to the ISMS. Record each action as a decision.']]};
+const PK_SCOPE='ISMS scope in this pack: records linked to ISO/IEC 27000 family requirements, the Cybersecurity Risk domain, and findings from vulnerability scans and pen tests.';
+const pkSecs=t=>PK_SEC[t]||[];
+const pkQuarter=()=>{const t=today(),m=+t.slice(5,7),q0=m-(m-1)%3;const s=t.slice(0,5)+String(q0).padStart(2,'0')+'-01';return dDiff(t,s)>45?[s,addD(addM(s,3),-1)]:[addM(s,-3),addD(s,-1)]};
+const pkSee=()=>can('rpt','packs');
+C.packs.title=r=>say(TX("{0} pack",tv(r.type||'')))+(r.from?' · '+fmtD(r.from)+' – '+fmtD(r.to):'');
+C.pdecs.title=r=>trunc(r.decision||'',120);
+FORMTITLE.packs=()=>'Committee pack';FORMTITLE.pdecs=()=>'Committee decision';
+SCHEMA.packs=r=>[F('type','Committee','sel',PK_TYPES,{req:1,show:x=>!r.id,keepHidden:1}),F('from','Period from','date',null,{req:1,def:()=>pkQuarter()[0]}),F('to','Period to','date',null,{req:1,def:()=>pkQuarter()[1]}),F('meetingOn','Meeting date','date'),F('owner','Prepared by','staff'),...(r.id?[SEC('Commentary'),...pkSecs(r.type).map(s=>F('n_'+s[0],s[1],'area',null,{help:s[2]||'',rows:3}))]:[])];
+HOOK.beforeSave.packs=(r,old)=>{if(old&&old.status==='Frozen')return TX("A frozen pack cannot be changed.");if(r.from>r.to)return TX("The period ends before it starts.");if(!r.status)r.status='Draft';return r};
+SCHEMA.pdecs=r=>[F('decision','Decision or action','area',null,{req:1,help:'Everyone who can open the platform can read this text.'}),F('committee','Committee','sel',PK_TYPES,{req:1}),F('meetingOn','Meeting date','date'),F('dkind','Kind','sel',['Action','Decision','Improvement','Change to the ISMS'],{def:'Action'}),F('owner','Owner','staff'),F('due','Due date','date'),F('status','Status','sel',['Open','In progress','Done','Cancelled'],{def:'Open'}),F('progress','Progress note','area')];
+HOOK.beforeSave.pdecs=(r,old)=>{if(!r.status)r.status='Open';if(r.status==='Done'&&!r.doneOn)r.doneOn=today();if(r.status!=='Done')r.doneOn='';return r};
+const pdOpen=d=>!['Done','Cancelled'].includes(d.status);
+DETAIL.pdecs=r=>detailDefault('pdecs',r)+(R('packs',r.pack)&&pkSee()?`<div class="dsec">${TX("Pack")}</div><div class="blk">${refLink('packs',r.pack)}</div>`:'');
+DACTS.pdecs=r=>{const own=!S.ro&&r.owner&&myStaff()&&myStaff().id===r.owner;return own&&pdOpen(r)&&!canW('rpt','create')?btn(TX("Update progress"),`editRec('pdecs',${js(r.id)},{},{fields:[F('status','Status','sel',['Open','In progress','Done']),F('progress','Progress note','area')]})`,{cls:'p'}):''};
+/* ---------- what the figures count ---------- */
+const isoObl=o=>/^iso27/.test((srcOf(o)||{}).libKey||'');const isoCtl=c=>arr(c.obligations).some(i=>{const o=R('obligations',i);return o&&isoObl(o)});
+const isoRisk=r=>domOf(r)==='Cybersecurity Risk';
+const isoFnd=f=>['Vulnerability scan','Pen test'].includes(f.source)||arr(f.obligations).some(i=>{const o=R('obligations',i);return o&&isoObl(o)})||arr(f.controls).some(i=>{const c=R('controls',i);return c&&isoCtl(c)})||arr(f.risks).some(i=>{const r=R('risks',i);return r&&isoRisk(r)});
+/* cells: text as typed, {v} a word from a list, {s} a status, {d} a date, {sc} a score, {n} a number */
+const Cv=v=>({v:v||''}),Cs=(s,c)=>c?{s:s||'',c}:{s:s||''},Cd=d=>({d:String(d||'').slice(0,10)}),Csc=n=>({sc:n||0});
+const pkT=(h,rows,n)=>({t:'table',h,rows:rows.slice(0,PK_MAX),more:Math.max(0,(n??rows.length)-PK_MAX)}),pkP=(k,...a)=>({t:'p',k,a}),pkH=k=>({t:'h',k});
+const pkOwner=r=>staffName(r.owner)||r.unit||'';
+/* builds the content. every block needs the reader rights of the person who prepares it */
+function pkBuild(p){const iso=p.type==='ISMS management review',from=p.from,to=p.to,inP=d=>{d=String(d||'').slice(0,10);return !!d&&d>=from&&d<=to};const m={};/* measures: name -> number, the same names in every pack so they can be compared */
+  const prev=pkPrev(p),P=prev&&pkSnap(prev);const see=(...mods)=>mods.some(x=>can(x,'view'));const na=k=>[{t:'na',k}];
+  const risks=D.risks.filter(r=>riskOpen(r)&&inCyc(r)&&(!iso||isoRisk(r))),seeR=see('rsk',...(iso?['csrm']:[]));
+  const iss=D.findings.filter(f=>isIssue(f)&&(!iso||isoFnd(f))),open=iss.filter(fOpen),late=open.filter(f=>isOverdue(f.due)),seeF=see('fnd');
+  const ctls=D.controls.filter(c=>c.status!=='Retired'&&(!iso||isoCtl(c))),seeC=see('ctl');const tests=D.ctests.filter(t=>t.status==='Signed off'&&inP(t.performedOn)&&ctls.some(c=>c.id===t.control));
+  const above=risks.filter(riskAbove),out=risks.filter(riskOut);const sevN=(a,s)=>a.filter(f=>f.severity===s).length;const closedIn=iss.filter(f=>f.status==='Closed'&&inP(f.verifiedAt||f.closedAt||f.updatedAt));
+  if(seeR){m['Open risks']=risks.length;m['Risks above appetite']=above.length;m['Risks outside tolerance']=out.length;m['Risks that need a treatment plan']=risks.filter(needsPlan).length}
+  if(seeF){m['Open findings']=open.length;m['Open critical and high findings']=open.filter(f=>['Critical','High'].includes(f.severity)).length;m['Overdue findings']=late.length}
+  if(seeC){m['Implemented controls']=ctls.filter(c=>c.status==='Implemented').length;m['Controls rated not effective']=ctls.filter(c=>c.effectiveness==='Not effective').length;const cs=covStats(iso?D.obligations.filter(isoObl):D.obligations);m['Obligations backed by an implemented control (%)']=cs.pImp;m['Obligations with current evidence (%)']=cs.pEv}
+  const kr=D.kris.filter(k=>!iso||kriIn(k,'Cybersecurity Risk'));if(seeR){m['KRIs at red']=kr.filter(k=>kriStatus(k)==='Red').length}
+  const inc=D.incidents.filter(i=>inP(i.reportedAt||i.createdAt)&&(!iso||['Security incident','Personal data breach'].includes(i.type))),seeI=see('inc','ropa');if(seeI)m['Incidents in the period']=inc.length;
+  const fRow=f=>[f.ref,f.title,Cs(f.severity),Cv(f.source),pkOwner(f),Cd(f.due),Cs(f.status)],fH=['Ref','Finding','Severity','Source','Owner','Due','Status'];
+  const rRow=r=>[r.ref,r.name,Cv(domOf(r)),Csc(inhS(r)),Csc(resS(r)),{n:apFor(r).ap},Cv(r.treatment||'Not decided'),pkOwner(r)],rH=['Ref','Risk','Domain','Inherent','Residual','Appetite','Treatment','Owner'];
+  const bySev=a=>a.slice().sort(by(f=>SEVS.indexOf(f.severity)+(f.due||'9')));
+  const acc=D.findings.filter(f=>f.rtype==='Risk acceptance'&&f.acceptDecision==='Accepted'&&fAccOn(f)&&(!iso||isoFnd(f)));
+  const B={};
+  B.dec=()=>{const ds=D.pdecs.filter(d=>d.committee===p.type&&(pdOpen(d)||inP(d.doneOn))&&d.pack!==p.id);return [pkP('{0} open decisions and actions, {1} overdue, {2} finished in the period.',ds.filter(pdOpen).length,ds.filter(d=>pdOpen(d)&&isOverdue(d.due)).length,ds.filter(d=>d.status==='Done').length),pkT(['Ref','Decision or action','Owner','Due','Status'],ds.sort(by(d=>(pdOpen(d)?'0':'1')+(d.due||'9'))).map(d=>[d.ref,d.decision,staffName(d.owner),Cd(d.due),Cs(d.status)]))]};
+  B.aud=()=>{if(!see('asr'))return na('Assurance');const es=D.engagements.filter(e=>e.status!=='Closed'||inP(e.end));const ex=iss.filter(f=>ASR_SRC.includes(f.source)&&inP(f.createdAt));const o=[pkP('{0} audits and reviews open or closed in the period.',es.length),pkT(['Ref','Engagement','Type','End','Status'],es.map(e=>[e.ref,e.name,Cv(e.etype),Cd(e.end),Cs(e.status)]))];if(iso)o.push(pkP('All engagements are listed, because an engagement is not linked to a standard.'));if(seeF)o.push(pkP('{0} findings raised by audits and reviews in the period.',ex.length),pkT(fH,bySev(ex).map(fRow)));return o};
+  B.fnd=B.nc=()=>{if(!seeF)return na('Findings & CAPA');const nw=iss.filter(f=>inP(f.createdAt));return [pkP('{0} raised and {1} closed in the period. {2} open, {3} overdue, {4} repeat findings, {5} with an extended due date.',nw.length,closedIn.length,open.length,late.length,open.filter(f=>f.repeat==='Yes').length,open.filter(extCount).length),pkT(['Severity','Open','Overdue','Raised in the period','Closed in the period'],SEVS.map(s=>[Cs(s),{n:sevN(open,s)},{n:sevN(late,s)},{n:sevN(nw,s)},{n:sevN(closedIn,s)}])),pkH('Overdue, and critical or high'),pkT(fH,bySev(open.filter(f=>late.includes(f)||['Critical','High'].includes(f.severity))).map(fRow))]};
+  B.ctl=()=>{if(!seeC)return na('Controls');const bad=ctls.filter(c=>c.effectiveness==='Not effective');return [pkP('{0} controls, {1} implemented, {2} rated effective, {3} rated not effective.',ctls.length,m['Implemented controls'],ctls.filter(c=>c.effectiveness==='Effective').length,bad.length),pkP('{0} tests signed off for the period. {1} tests overdue. {2} implemented controls have no signed-off test of operation and {3} have no current evidence.',tests.length,ctls.filter(c=>isOverdue(c.nextTest)).length,ctls.filter(c=>c.status==='Implemented'&&!trOper(c)).length,ctls.filter(c=>c.status==='Implemented'&&!latestEvidence(c.id)).length),pkH('Tests signed off'),pkT(['Ref','Control','What was tested','Result','Performed on'],tests.sort(by(t=>t.performedOn,-1)).map(t=>[t.ref,(R('controls',t.control)||{}).ref+' '+((R('controls',t.control)||{}).name||''),Cv(t.scope),Cs(tOverall(t)),Cd(t.performedOn)])),pkH('Controls rated not effective'),pkT(['Ref','Control','Owner','Next test'],bad.map(c=>[c.ref,c.name,pkOwner(c),Cd(c.nextTest)]))]};
+  const covT=f=>pkT(['Source','In scope','Implemented','With current evidence'],D.laws.filter(f).filter(l=>oblsOf(l.id).some(oblInScope)).map(l=>{const s=covStats(oblsOf(l.id));return [(l.ref||'')+' '+(l.short||l.title||''),{n:s.n},s.pImp+'%',s.pEv+'%']}));
+  B.cov=()=>seeC?[covT(()=>true)]:na('Controls');
+  const accT=()=>[pkP('{0} risk acceptances are in force. {1} end within 90 days.',acc.length,acc.filter(f=>f.acceptUntil&&dDiff(f.acceptUntil,today())<=90).length),pkT(['Ref','Accepted risk','Severity','Accepted until','Owner'],acc.sort(by(f=>f.acceptUntil||'9')).map(f=>[f.ref,f.title,Cs(f.severity),Cd(f.acceptUntil),pkOwner(f)]))];
+  const riskT=rs=>pkT(rH,rs.slice().sort(by(r=>-resS(r))).map(rRow));
+  B.rsk=()=>{if(!seeR)return na('All risks');const ps=iso?plans():[];return [pkP('{0} open risks: {1} above appetite, {2} outside tolerance, {3} need a treatment plan.',risks.length,above.length,out.length,m['Risks that need a treatment plan']),riskT(above),...(iso?[pkH('Treatment plans'),...ps]:[]),...(seeF?[pkH('Accepted risks'),...accT()]:[])]};
+  B.top=()=>seeR?[riskT(risks.filter(resS).sort(by(r=>-resS(r))).slice(0,10))]:na('All risks');
+  B.app=()=>{if(!seeR)return na('All risks');const rows=[AP_ORG,...DOM_NAMES].map(s=>{const rec=(AP_BY[s]||{})._;const l=s===AP_ORG?(rec?{ap:+rec.appetite,tol:+rec.tolerance}:{ap:+((CFG('rsk').appetite||{})._??9),tol:null}):apLimits(s,'');const q=apPos(apScoped({scope:s}),rec?apKris(rec):s===AP_ORG?[]:D.kris.filter(k=>kriIn(k,s)));return [Cv(s),rec?rec.ref:Cv('None approved'),{n:l.ap},l.tol==null?'—':{n:l.tol},{n:q.n},{n:q.above.length},{n:q.out.length},Csc(q.hi),Cs(q.st)]});
+    return [pkT(['Applies to','Statement','Appetite','Tolerance','Open risks','Above appetite','Outside tolerance','Highest residual','Position'],rows),...D.appet.filter(a=>a.status==='Approved').sort(by(a=>[AP_ORG,...DOM_NAMES].indexOf(a.scope))).map(a=>({t:'quote',by:[a.ref,Cv(a.scope),a.category||''],x:a.statement}))]};
+  B.mov=()=>{if(!seeR)return na('All risks');const nw=risks.filter(r=>inP(r.createdAt)),cl=D.risks.filter(r=>r.status==='Closed'&&(!iso||isoRisk(r))&&inP(r.updatedAt));const o=[pkP('{0} risks added and {1} closed in the period.',nw.length,cl.length)];if(nw.length)o.push(pkH('Added'),riskT(nw));if(cl.length)o.push(pkH('Closed'),pkT(['Ref','Risk','Domain'],cl.map(r=>[r.ref,r.name,Cv(domOf(r))])));
+    if(P&&P.rs){const ch=risks.filter(r=>P.rs[r.id]!=null&&P.rs[r.id]!==resS(r));o.push(pkH('Residual score changed since the last pack'),pkT(['Ref','Risk','Last pack','Now'],ch.map(r=>[r.ref,r.name,Csc(P.rs[r.id]),Csc(resS(r))])))}else o.push(pkP('Score changes will show here once an earlier pack for this committee has been frozen.'));return o};
+  B.kri=()=>seeR?[pkT(['Ref','KRI','Value','Amber','Red','Status'],kr.slice().sort(by(k=>({Red:0,Amber:1,Green:2})[kriStatus(k)]??3)).map(k=>[k.ref,k.kind==='calc'?Cv(k.name):k.name,{n:kriValue(k)??'—'},{n:k.amber??'—'},{n:k.red??'—'},Cs(kriStatus(k)||'No reading',{Red:'red',Amber:'amb',Green:'grn'}[kriStatus(k)]||'')]))]:na('All risks');
+  function plans(){const ps=rskPlans().filter(x=>!['Closed','Cancelled'].includes(x.status)&&(!iso||arr(x.risks).some(i=>{const r=R('risks',i);return r&&isoRisk(r)})));const ms=ps.flatMap(x=>arr(x.milestones));return [pkP('{0} open treatment plans, {1} overdue. {2} of {3} actions are done.',ps.length,ps.filter(x=>isOverdue(x.due)).length,ms.filter(x=>x.status==='Done').length,ms.length),pkT(['Ref','Treatment plan','Risks','Actions done','Due','Status'],ps.sort(by(x=>x.due||'9')).map(x=>[x.ref,x.title,arr(x.risks).map(i=>(R('risks',i)||{}).ref||'').join(', '),arr(x.milestones).filter(a=>a.status==='Done').length+' / '+arr(x.milestones).length,Cd(x.due),Cs(x.status)]))]}
+  B.trt=()=>seeR?plans():na('All risks');B.acc=()=>seeF?accT():na('Findings & CAPA');
+  /* incidents go in by number only: titles can name people */
+  B.inc=()=>{if(!seeI)return na('Incidents');const ck=inc.flatMap(i=>{const b=breachClock(i);return [...(b?[{i,n:'PDPC',late:!!b.late||b.st==='Overdue',st:b.st}]:[]),...incClocks(i).map(c=>({i,n:c.name,late:c.late||(c.st==='Pending'&&c.h!=null&&c.h<0),st:c.st}))]});return [pkP('{0} incidents reported in the period, {1} still open. {2} reports to regulators or customers were due, {3} late.',inc.length,inc.filter(i=>i.status!=='Closed').length,ck.filter(c=>c.st!=='Not required').length,ck.filter(c=>c.late).length),pkT(['Ref','Type','Severity','Reported','Status'],inc.map(i=>[i.ref,Cv(i.type),Cs(i.severity),Cd(i.reportedAt||i.createdAt),Cs(i.status)])),pkP('Incidents are listed by number only. Titles are left out because they can name people.')]};
+  B.gap=()=>seeC&&seeR&&seeF?[pkT(['Check','Records'],GAP_CHECKS.map(c=>[Cv(c[1]),{n:gapItems(c).length}]))]:na('Controls');
+  B.bcm=()=>{if(!see('bcm'))return na('Continuity');const cr=D.crises.filter(c=>c.status==='Active'||inP(c.createdAt)),ex=D.exercises.filter(x=>inP(x.date||x.heldOn||x.createdAt));return [pkP('{0} crises active or opened in the period. {1} exercises held. {2} continuity plans are overdue for an exercise.',cr.length,ex.length,D.bplans.filter(x=>x.status!=='Retired'&&isOverdue(x.nextExercise)).length),pkP('{0} critical or high processes have no approved BIA.',D.processes.filter(x=>['Critical','High'].includes(x.criticality)&&!D.bia.some(b=>b.process===x.id&&b.status==='Approved')).length)]};
+  B.tpm=()=>{if(!see('tpm'))return na('Third parties');const c=D.parties.filter(x=>['Critical','High'].includes(x.tier)&&!isExiting(x)),due=D.parties.filter(vendorDue);return [pkP('{0} critical or high third parties, {1} due for assessment.',c.length,due.length),pkT(['Ref','Third party','Tier','Contract end'],due.map(x=>[x.ref,x.name,Cs(x.tier),Cd(x.contractEnd)]))]};
+  B.chg=()=>{const ls=see('lrc')?D.laws.filter(l=>['Law & regulation','Standard'].includes(kindOf(l))&&inP(l.createdAt)):null;return ls?[pkP('{0} laws and standards were added to the registers in the period.',ls.length),pkT(['Ref','Source','Kind'],ls.map(l=>[l.ref,l.short||l.title||'',Cv(kindOf(l))]))]:na('Laws & regulations')};
+  B.par=()=>{if(!see('con','ctm'))return na('Customer obligations');const o=oblsOfKind('Contract').filter(x=>inP(x.createdAt));return [pkP('{0} customer contract requirements were added in the period.',o.length),pkT(['Ref','Requirement','Contract'],o.map(x=>[x.ref,(x.clause?x.clause+' ':'')+(x.title||trunc(x.requirement||'',100)),(srcOf(x)||{}).short||(srcOf(x)||{}).title||'']))]};
+  B.mon=()=>[...(seeC?[...B.ctl().slice(0,4),pkH('Coverage of ISO/IEC 27000 family requirements'),covT(l=>/^iso27/.test(l.libKey||''))]:na('Controls')),...(seeR?[pkH('Key risk indicators'),...B.kri()]:[])];
+  B.obj=()=>[];B.fbk=()=>seeF?(e=>[pkP('{0} findings came from customers, regulators or certification bodies in the period.',e.length),pkT(fH,bySev(e).map(fRow))])(iss.filter(f=>EXT_SRC.includes(f.source)&&inP(f.createdAt))):na('Findings & CAPA');
+  B.imp=()=>seeF?(a=>[pkP('{0} open opportunities for improvement (AFI).',a.length),pkT(fH,bySev(a).map(fRow))])(open.filter(f=>f.grading==='AFI')):na('Findings & CAPA');
+  B.out=()=>{const ds=D.pdecs.filter(d=>d.pack===p.id);return ds.length?[pkT(['Ref','Decision or action','Kind','Owner','Due'],ds.map(d=>[d.ref,d.decision,Cv(d.dkind),staffName(d.owner),Cd(d.due)]))]:[pkP('Decisions recorded after the meeting are kept with this pack.')]};
+  B.sum=()=>[{t:'measures',m,p:P?P.m||{}:null,pd:P?P.at:''}];
+  const secs=pkSecs(p.type).map(([k,title])=>{let b;try{b=(B[k]||(()=>[]))()}catch(e){console.error('pack',k,e);b=[{t:'err'}]}return {k,title,note:p['n_'+k]||'',b}});
+  return {v:1,type:p.type,ref:p.ref||'',org:CFG('org').name||'',from,to,meetingOn:p.meetingOn||'',by:staffName(p.owner)||who(S.me.id),at:nowISO(),prev:prev?prev.ref:'',scope:iso?PK_SCOPE:'',m,rs:seeR?Object.fromEntries(risks.map(r=>[r.id,resS(r)])):null,secs}}
+/* an acceptance is in force until its end date */
+const fAccOn=f=>f.status!=='Cancelled'&&(!f.acceptUntil||f.acceptUntil>=today());
+const pkPrev=p=>D.packs.filter(x=>x.status==='Frozen'&&x.type===p.type&&x.id!==p.id&&(!p.frozenAt||x.frozenAt<p.frozenAt)&&!D.packs.some(y=>y.replaces===x.id&&y.status==='Frozen')&&x.id!==p.replaces).sort(by(x=>x.frozenAt,-1))[0];
+const PKC={};function pkSnap(p){if(!p||!p.snapshot)return null;const c=PKC[p.id];if(c&&c.s===p.snapshot)return c.o;let o=null;try{o=JSON.parse(p.snapshot)}catch(e){}PKC[p.id]={s:p.snapshot,o};return o}
+const sha256=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+/* ---------- drawing ---------- */
+const pkCell=c=>{if(c==null)return '';if(typeof c!=='object')return esc(c);if('v' in c)return esc(tv(c.v));if('s' in c)return c.s?pill(c.s,c.c||(c.s==='Critical'?'solid-red':c.s==='High'?'red':c.s==='Medium'?'amb':['Low','Within appetite'].includes(c.s)?'grn':c.s==='Outside tolerance'?'red':c.s==='Above appetite'?'amb':undefined)):'';if('d' in c)return c.d?esc(fmtD(c.d)):'—';if('sc' in c)return scorePill(+c.sc||0);if('n' in c)return esc(c.n);return ''};
+const pkTbl=(h,rows,more)=>`<div class="tw"><table class="t"><thead><tr>${h.map(x=>`<th>${esc(TX(x))}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(c=>`<td>${pkCell(c)}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${h.length}" class="mut">${TX("None")}</td></tr>`}</tbody></table></div>${more?`<p class="sm mut">${TX("{0} more are in the register.",more)}</p>`:''}`;
+function pkBlock(b){switch(b.t){case 'p':return `<p>${esc(TX(b.k,...arr(b.a)))}</p>`;case 'h':return `<h4>${esc(TX(b.k))}</h4>`;case 'table':return pkTbl(b.h,b.rows,b.more);
+  case 'quote':return `<blockquote><div>${esc(b.x)}</div><div class="sm mut">${b.by.filter(x=>typeof x!=='string'||x).map(pkCell).join(' · ')}</div></blockquote>`;
+  case 'na':return `<p class="mut">${esc(TX("Not included: the person who prepared this pack has no access to {0}.",TX(b.k)))}</p>`;case 'err':return `<p class="mut">${TX("This section could not be drawn.")}</p>`;
+  case 'measures':{const ks=Object.keys(b.m);const had=b.p&&ks.some(k=>b.p[k]!=null);return pkTbl(had?['Measure','Now','Last pack','Change']:['Measure','Now'],ks.map(k=>{const n=b.m[k],o=had?b.p[k]:null;return [Cv(k),{n},...(had?[o==null?'—':{n:o},o==null?'—':n===o?'0':(n>o?'+':'−')+Math.abs(n-o)]:[])]}))+(had?`<p class="sm mut">${TX("Last pack: figures of {0}.",esc(fmtDT(b.pd)))}</p>`:'')}}return ''}
+function pkHtml(s,o={}){const need=k=>(pkSecs(s.type).find(x=>x[0]===k)||[])[2];
+  let h=`<h2 style="margin:0">${esc((s.org?s.org+' · ':'')+tv(s.type))}</h2><div class="mut">${s.ref?`<span class="ref">${esc(s.ref)}</span> · `:''}${esc(fmtD(s.from))} – ${esc(fmtD(s.to))}${s.meetingOn?' · '+TX("meeting {0}",esc(fmtD(s.meetingOn))):''}</div><p class="sm mut">${TX("Registers as they stood on {0}. Words such as \"in the period\" use the dates above.",esc(fmtDT(s.at)))} ${s.by?TX("Prepared by {0}.",esc(s.by)):''} ${s.prev?TX("Compared with {0}.",esc(s.prev)):''}</p>${s.scope?`<p class="sm mut">${esc(TX(s.scope))}</p>`:''}`;
+  for(const x of s.secs)h+=`<section><h3>${esc(TX(x.title))}</h3>${x.note?`<div class="pkn">${esc(x.note)}</div>`:o.draft&&need(x.k)?`<p class="pkm">${esc(TX(need(x.k)))}</p>`:''}${x.b.map(pkBlock).join('')}</section>`;return h}
+/* ---------- list, page, actions ---------- */
+function vPacks(){const u=ui('rpt-pk');if(!pkSee())return empty(TX("No access to committee packs"),TX("Ask a platform admin for a Reports role that can read committee packs."));const p=u.pack&&R('packs',u.pack);if(p)return vPack(p);
+  const W=canW('rpt','create');PAGE.acts=W?btn(TX("+ Pack"),'pkNew()',{cls:'p'})+btn(TX("+ Decision"),"editRec('pdecs',null,{status:'Open',dkind:'Action'})"):'';
+  let h=`<div class="chips">${[['p',TX("Packs"),D.packs.length],['d',TX("Decisions"),D.pdecs.filter(pdOpen).length]].map(([k,l,n])=>`<span class="chip ${(u.tab||'p')===k?'on':''}" onclick="ui('rpt-pk').tab='${k}';render()">${l}<span class="c">${n}</span></span>`).join('')}</div>`;
+  if(u.tab==='d'){const id='rpt-pd';const cf=chipFilter(id,D.pdecs,[['open',TX("Open"),pdOpen],['late',TX("Overdue"),d=>pdOpen(d)&&isOverdue(d.due)],['done',TX("Done"),d=>d.status==='Done'],['',TX("All"),()=>true]]);
+    return h+`<div class="bar">${searchBox(id)}</div>${cf.html}<div class="card"><div class="bd flush">${list(id,cf.rows.sort(by(d=>d.due||'9')),[['Ref',d=>`<span class="ref">${esc(d.ref)}</span>`],['Decision or action',d=>esc(trunc(d.decision,160)),{cls:'wrapcell'}],['Committee',d=>esc(tv(d.committee))],['Kind',d=>esc(tv(d.dkind||''))],['Owner',d=>esc(staffName(d.owner))],['Due',d=>dueTxt(d.due,!pdOpen(d)),{sort:d=>d.due||'9'}],['Status',d=>pill(d.status)]],{onRow:d=>`openRec('pdecs',${js(d.id)})`,text:d=>[d.ref,d.decision,d.committee,staffName(d.owner)].join(' '),empty:empty(TX("No decisions here"),TX("Record what a committee decided, who does it and by when. Open ones come back in the next pack."))})}</div></div>`}
+  h+=banner('info',`<div class="grow">${TX("A pack fills itself from the registers. Add commentary, then freeze it before the meeting: the frozen copy never changes, whatever happens in the registers later.")}</div>`);
+  return h+`<div class="card"><div class="bd flush">${list('rpt-pk',D.packs.slice().sort(by(p=>(p.to||'')+(p.createdAt||''),-1)),[['Ref',p=>`<span class="ref">${esc(p.ref)}</span>`],['Committee',p=>esc(tv(p.type))],['Period',p=>esc(fmtD(p.from)+' – '+fmtD(p.to))],['Meeting date',p=>esc(fmtD(p.meetingOn))||'—'],['Decisions',p=>String(D.pdecs.filter(d=>d.pack===p.id).length),{n:1}],['Frozen',p=>p.frozenAt?esc(fmtDT(p.frozenAt)):'—'],['Status',p=>pkSt(p)]],{onRow:p=>`pkOpen(${js(p.id)})`,empty:empty(TX("No packs yet"),TX("Create a pack for the Audit Committee, the Risk Committee or the ISMS management review."),W?btn(TX("+ Pack"),'pkNew()',{cls:'p'}):'')})}</div></div>`}
+const pkSt=p=>pill(p.status,p.status==='Frozen'?'blu':'amb')+(D.packs.some(y=>y.replaces===p.id)?' '+pill('Replaced',''):'');
+function pkOpen(id){closeDrawer();ui('rpt-pk').pack=id;if(route().join('-')==='rpt-packs')render();else go('rpt-packs')}
+function pkBack(){ui('rpt-pk').pack='';render()}
+function pkNew(){const [a,b]=pkQuarter();editRec('packs',null,{status:'Draft',from:a,to:b,owner:(myStaff()||{}).id||''},{open:false,after:p=>pkOpen(p.id)})}
+const PKH={};
+function vPack(p){const fz=p.status==='Frozen';if(!fz&&!canW('rpt','create')&&!canW('rpt','freeze')){PAGE.acts=btn(TX("Back to packs"),'pkBack()');return empty(TX("This pack is still being prepared"),TX("You can read it once it is frozen."))}const s=fz?pkSnap(p):pkBuild(p);const W=canW('rpt','create');const rep=D.packs.find(y=>y.replaces===p.id);
+  PAGE.acts=btn(TX("Back to packs"),'pkBack()')+(!fz&&W?btn(TX("Write commentary"),`editRec('packs',${js(p.id)})`):'')+(!fz&&canW('rpt','freeze')?btn(TX("Freeze"),`pkFreeze(${js(p.id)})`,{cls:'p'}):'')+(can('rpt','export')?btn(TX("Download (HTML)"),`pkDl(${js(p.id)})`):'')+(W?btn(TX("+ Decision"),`pkDecide(${js(p.id)})`):'')+(fz&&W&&!rep?btn(TX("New version"),`pkRedo(${js(p.id)})`):'')+(!fz&&W?btn(TX("Delete"),`pkDel(${js(p.id)})`,{cls:'d'}):'');
+  if(!s)return banner('bad',`<div class="grow">${TX("The stored content of this pack cannot be read.")}</div>`);let h='';
+  if(fz){if(!PKH[p.id]||PKH[p.id].s!==p.snapshot+p.hash){PKH[p.id]={s:p.snapshot+p.hash,ok:null};sha256(p.snapshot).then(x=>{PKH[p.id].ok=x===p.hash;render()}).catch(()=>{})}const ok=PKH[p.id].ok;
+    h+=ok===false?banner('bad',`<div class="grow"><b>${TX("The content does not match its fingerprint.")}</b> ${TX("It was changed after it was frozen. Ask a platform admin to check the activity log and a backup.")}</div>`):banner('ok',`<div class="grow"><b>${TX("Frozen on {0} by {1}.",esc(fmtDT(p.frozenAt)),esc(who(p.frozenBy)))}</b> ${ok?TX("The content matches its fingerprint {0}.",`<span class="mono xs">${esc(p.hash.slice(0,16))}…</span>`):TX("Checking the fingerprint…")}</div>`);
+    if(rep)h+=banner('warn',`<div class="grow">${TX("A newer version exists: {0}.",esc(rep.ref))}</div>${btn(TX("Open"),`pkOpen(${js(rep.id)})`,{cls:'sm'})}`)}
+  else h+=banner('warn',`<div class="grow"><b>${TX("Draft.")}</b> ${TX("The figures are live and change with the registers until you freeze the pack.")}</div>`);
+  const ds=D.pdecs.filter(d=>d.pack===p.id);
+  h+=`<div class="card"><div class="bd pk">${pkHtml(s,{draft:!fz})}</div></div>`;
+  return h+card(TX("Decisions of this meeting"),ds.length?list('rpt-pkd',ds,[['Ref',d=>`<span class="ref">${esc(d.ref)}</span>`],['Decision or action',d=>esc(d.decision),{cls:'wrapcell'}],['Kind',d=>esc(tv(d.dkind||''))],['Owner',d=>esc(staffName(d.owner))],['Due',d=>dueTxt(d.due,!pdOpen(d))],['Status',d=>pill(d.status)]],{onRow:d=>`openRec('pdecs',${js(d.id)})`}):`<div class="mut sm">${TX("None recorded yet. You can add decisions after the pack is frozen; they do not change it.")}</div>`,{flush:ds.length>0})}
+function pkDecide(id){const p=R('packs',id);editRec('pdecs',null,{pack:id,committee:p.type,meetingOn:p.meetingOn||today(),status:'Open',dkind:'Action'},{open:false})}
+async function pkFreeze(id){const p0=R('packs',id);if(!p0||p0.status!=='Draft')return;const s0=pkBuild(p0);const miss=pkSecs(p0.type).filter(x=>x[2]&&!p0['n_'+x[0]]).map(x=>TX(x[1]));const na=uniq(s0.secs.flatMap(x=>x.b.filter(b=>b.t==='na').map(b=>TX(b.k))));
+  if(s0.secs.some(x=>x.b.some(b=>b.t==='err')))return toast(TX("A section could not be built, so the pack cannot be frozen."),'bad');
+  if(!await ask(TX("Freeze {0}?",p0.ref),[TX("The content is stored as it is now and cannot be changed afterwards. To correct it, make a new version."),miss.length?TX("No commentary yet in: {0}.",miss.join('; ')):'',na.length?TX("Left out, because you have no access: {0}.",na.join(', ')):''].filter(Boolean).join('\n\n'),{ok:TX("Freeze")}))return;
+  const p=clone(R('packs',id));if(!p||p.status!=='Draft')return toast(TX("This pack is already frozen."),'bad');let hash;const text=JSON.stringify(inEn(()=>pkBuild(p)));try{hash=await sha256(text)}catch(e){return toast(TX("This browser cannot make the fingerprint, so the pack was not frozen."),'bad')}
+  Object.assign(p,{status:'Frozen',snapshot:text,hash,frozenAt:nowISO(),frozenBy:S.me.id});await saveRec('packs',p,{action:'frozen',detail:'sha256 '+hash});toast(TX("Pack frozen"))}
+async function pkRedo(id){const p=R('packs',id);const n={type:p.type,from:p.from,to:p.to,meetingOn:p.meetingOn||'',owner:p.owner||'',status:'Draft',replaces:p.id};for(const [k] of pkSecs(p.type))if(p['n_'+k])n['n_'+k]=p['n_'+k];const r=await saveRec('packs',n,{detail:'new version of '+p.ref});pkOpen(r.id)}
+async function pkDel(id){const p=R('packs',id);if(!p||p.status!=='Draft'||!await ask(TX("Delete {0}?",p.ref),TX("The draft and its commentary are removed."),{danger:1,ok:TX("Delete")}))return;pkBack();await delRec('packs',id)}
+const PK_CSS='body{font:13px/1.5 "IBM Plex Sans","IBM Plex Sans Thai",Arial,sans-serif;color:#16201d;max-width:980px;margin:24px auto;padding:0 20px}h3{font-size:14px;color:#0b6e63;border-bottom:1px solid #d8dfdc;padding-bottom:4px;margin:26px 0 8px}h4{font-size:13px;margin:14px 0 4px}table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;font-size:11px;color:#5b6863;border-bottom:1px solid #d8dfdc;padding:5px}td{padding:5px;border-bottom:1px solid #eef1f0;vertical-align:top}.pill{display:inline-block;border-radius:9px;padding:0 7px;font-size:11px;background:#eef1f0}.red{background:#f7e1de;color:#b4372b}.solid-red{background:#b4372b;color:#fff}.amb{background:#f8ebcf;color:#9a5d00}.grn{background:#dcefe2;color:#2c7444}.mut{color:#5b6863}.sm{font-size:12px}.pkn{white-space:pre-wrap;border-left:3px solid #0b6e63;padding:2px 0 2px 12px;margin:0 0 10px}.pkm{display:none}blockquote{margin:10px 0;padding:0 0 0 12px;border-left:3px solid #d8dfdc}tr{break-inside:avoid}h3,h4{break-after:avoid}@media print{body{margin:0}}';
+function pkDl(id){const p=R('packs',id);const fz=p.status==='Frozen';const s=fz?pkSnap(p):pkBuild(p);const body=(fz?'':`<p><b>${TX("Draft. Not frozen.")}</b></p>`)+pkHtml(s)+(fz?`<p class="sm mut">${TX("Frozen on {0}. Fingerprint (SHA-256): {1}",esc(fmtDT(p.frozenAt)),esc(p.hash))}</p>`:'');
+  download((p.ref||'pack').toLowerCase()+'-'+p.type.toLowerCase().replace(/\s+/g,'-')+'-'+p.to+'.html',`<!doctype html><html lang="${LANG}"><head><meta charset="utf-8"><title>${esc(inEn(()=>p.ref+' '+C.packs.title(p)))}</title><style>${PK_CSS}</style></head><body>${body}</body></html>`,'text/html').then(ok=>{if(ok)audit('rpt','committee pack downloaded','packs',p,p.status)})}
+DETAIL.packs=r=>!pkSee()?empty(TX("No access to committee packs")):`<div style="margin-bottom:10px">${pkSt(r)}</div>${btn(TX("Open pack"),`pkOpen(${js(r.id)})`,{cls:'p'})}${detailDefault('packs',r)}${r.frozenAt?`<div class="dsec">${TX("Frozen")}</div><div class="sm">${esc(fmtDT(r.frozenAt))} · ${esc(who(r.frozenBy))}</div><div class="mono xs mut" style="word-break:break-all">${esc(r.hash||'')}</div>`:''}`;
+ALERT('rpt_dec',{label:'Committee decisions overdue',mod:'rpt',area:'Reports',go:'rpt-packs',items:()=>D.pdecs.filter(d=>pdOpen(d)&&isOverdue(d.due)).map(d=>({ref:d.ref,title:d.decision,due:d.due,open:['pdecs',d.id]}))});
+
 /* ===================== Help ===================== */
-ADMIN_FN.help=()=>{const G=[['My work and search','My work lists every action, review, test and approval assigned to you, with the overdue ones first; My records shows everything that names you, and Team shows the units you head. Press Ctrl+K (⌘K on a Mac) or / to search every register by number, name, owner or any word.'],['Import & reassign','Download an Excel template for a register, fill it in and upload it; every change is shown before it is saved, and an import can be undone. When someone leaves or changes role, Reassign owners moves everything that names them to another person.'],['Regulatory','Add laws from the library, record screening decisions (Not applicable / Monitor with a reason) for the rest, and approve a legal register review every cycle. Thai law search reads statutes and Supreme Court decisions through iApp. Library → Check for updates → Check official texts online compares the saved Thai wording with the current one.'],['Standards & SoA','Select standards in the library. Mandatory clauses always apply; optional controls are included or excluded in the Statement of applicability, with a justification for exclusions.'],['Policy, Contract, Processes','Policies come from Document Control (type Policy). Contracts and the client DPA template create obligations. Map obligations to business processes and procedures.'],['Controls','Map each control to many obligations. Owners add evidence and renew it before its valid-until date; reviewers accept or reject it. Someone other than the owner tests the control (design, operation, sample, steps, evidence), and a reviewer signs the test off. Only then do the effectiveness and next test date change.'],['Risk','Six domain modules share one register (RSK-). Score likelihood × impact (bands 1–3, 4–7, 8–14, 15–25), set appetite by domain and category, and create treatment plans (RTP-) with ACT- actions.'],['Cybersecurity Risk','IS risk assessment by the SD-ISD-03 method: score inherent, current and residual stages in the Risk assessment grid. Each IS row has its own RSK risk.'],['Regulatory Review & Assurance','Gap assessments rate obligations (compliant 100%, partial 50%). Audits and compliance reviews build checklists from controls or obligations; nonconformities raise findings automatically.'],['Remediation & POA&M','Finding (FND-) → Raise CPAR (CPR-) by grading → Create POA&M with ACT- actions. Verify effectiveness to close. A later due date needs approval, and the original date is kept. Overdue critical and high findings go to the unit head after 7 days and to management after 30; medium and low after 30 and 60. Actions and Timeline show every plan.'],['Data Privacy','Data inventory of personal data items, mapped to systems and activities; ROPA register (s.39); DSARs due in 30 days (s.30); DPIAs with screening.'],['Incidents','Log incidents for reporters. Personal data breaches start a 72-hour PDPC clock (s.37(4)); record the notification before closing. The NCSA 24-hour clock is on; other reports are set in Incidents → Reporting clocks. Customers regulated by BOT, SEC or OIC report to their regulator themselves, so choose the affected clients and tell each one in the time its contract gives.'],['Third parties, Cyber, Continuity','Tier vendors and run versioned questionnaires (external vendor or internal reviewer; due diligence, periodic review, offboarding) required by tier, tracked to their valid-until date in the Assessment tracker; import scanner CSVs as summaries and raise POA&Ms; run BIAs, plans, exercises and crises.'],['Documents & Reports','Requests, check-out / check-in, approval and acknowledgements. The monthly report pack downloads as HTML (print to PDF).']];
-  return `<div class="grid2">${G.map(([t,s])=>`<div class="card"><div class="bd"><b>${esc(TX(t))}</b><p class="sm" style="margin:6px 0 0">${esc(TX(s))}</p></div></div>`).join('')}</div>${card(TX("Admin handover"),`<div class="tw"><table class="t"><thead><tr><th>${TX("When")}</th><th>${TX("Task")}</th></tr></thead><tbody>${[['Monthly','Run the report pack and record KRI readings (Reports). Check alerts on Home. Run the monthly Thai law change check and log changes in a register review.'],['Quarterly','Complete the access review (Users & access). Review overdue findings, actions and control tests.'],['Every review cycle','Approve the legal register review (Laws & regulations → Register reviews).'],['Yearly','Download a full backup and keep it. Run the archive when usage passes 60%. Review risk criteria and appetite in each risk module (Settings).'],['Joiners','Send the link, approve the access request, set module roles, link the staff record.'],['Leavers','Set status to removed in Users & access and delete their Supabase user. Move their records in Import & reassign → Reassign owners.'],['Backups','Download a full backup monthly (Data & storage). Supabase free projects pause after a week without use and have no automatic backups.']].map(r=>`<tr><td class="b nowrap">${TX(r[0])}</td><td class="sm">${TX(r[1])}</td></tr>`).join('')}</tbody></table></div>`,{flush:1})}${card(TX("Constraints"),`<ul class="sm" style="margin:0;padding-left:18px;line-height:1.7"><li>${TX("Database: Supabase free plan holds 500 MB (well above the old 25,000-record limit). Keep using the archive run.")}</li><li>${TX("Module roles are enforced by the database: people can change records only in modules where they hold a role with more than view rights. Data subject requests and incidents are visible only to people with a Data Privacy or Incidents role.")}</li><li>${TX("Sign-in is by invitation only and needs an authenticator app (MFA) every time.")}</li><li>${TX("Every change is written to a tamper-proof audit trail that nobody, admins included, can edit or delete.")}</li><li>${TX("Keep whistleblowing and privileged legal matters off the platform.")}</li></ul>`)}`};
+ADMIN_FN.help=()=>{const G=[['Reports','Traceability follows each obligation, control, risk or finding from end to end. Register gaps lists what nothing is linked to. Committee packs fill themselves for the Audit Committee, the Risk Committee and the ISMS management review; freeze a pack before the meeting and record the decisions after it.'],['My work and search','My work lists every action, review, test and approval assigned to you, with the overdue ones first; My records shows everything that names you, and Team shows the units you head. Press Ctrl+K (⌘K on a Mac) or / to search every register by number, name, owner or any word.'],['Import & reassign','Download an Excel template for a register, fill it in and upload it; every change is shown before it is saved, and an import can be undone. When someone leaves or changes role, Reassign owners moves everything that names them to another person.'],['Regulatory','Add laws from the library, record screening decisions (Not applicable / Monitor with a reason) for the rest, and approve a legal register review every cycle. Thai law search reads statutes and Supreme Court decisions through iApp. Library → Check for updates → Check official texts online compares the saved Thai wording with the current one.'],['Standards & SoA','Select standards in the library. Mandatory clauses always apply; optional controls are included or excluded in the Statement of applicability, with a justification for exclusions.'],['Policy, Contract, Processes','Policies come from Document Control (type Policy). Contracts and the client DPA template create obligations. Map obligations to business processes and procedures.'],['Controls','Map each control to many obligations. Owners add evidence and renew it before its valid-until date; reviewers accept or reject it. Someone other than the owner tests the control (design, operation, sample, steps, evidence), and a reviewer signs the test off. Only then do the effectiveness and next test date change.'],['Risk','Six domain modules share one register (RSK-). Score likelihood × impact (bands 1–3, 4–7, 8–14, 15–25), record approved appetite statements with a tolerance (All risks → Risk appetite), and create treatment plans (RTP-) with ACT- actions.'],['Cybersecurity Risk','IS risk assessment by the SD-ISD-03 method: score inherent, current and residual stages in the Risk assessment grid. Each IS row has its own RSK risk.'],['Regulatory Review & Assurance','Gap assessments rate obligations (compliant 100%, partial 50%). Audits and compliance reviews build checklists from controls or obligations; nonconformities raise findings automatically.'],['Remediation & POA&M','Finding (FND-) → Raise CPAR (CPR-) by grading → Create POA&M with ACT- actions. Verify effectiveness to close. A later due date needs approval, and the original date is kept. Overdue critical and high findings go to the unit head after 7 days and to management after 30; medium and low after 30 and 60. Actions and Timeline show every plan.'],['Data Privacy','Data inventory of personal data items, mapped to systems and activities; ROPA register (s.39); DSARs due in 30 days (s.30); DPIAs with screening.'],['Incidents','Log incidents for reporters. Personal data breaches start a 72-hour PDPC clock (s.37(4)); record the notification before closing. The NCSA 24-hour clock is on; other reports are set in Incidents → Reporting clocks. Customers regulated by BOT, SEC or OIC report to their regulator themselves, so choose the affected clients and tell each one in the time its contract gives.'],['Third parties, Cyber, Continuity','Tier vendors and run versioned questionnaires (external vendor or internal reviewer; due diligence, periodic review, offboarding) required by tier, tracked to their valid-until date in the Assessment tracker; import scanner CSVs as summaries and raise POA&Ms; run BIAs, plans, exercises and crises.'],['Documents & Reports','Requests, check-out / check-in, approval and acknowledgements. The monthly report pack downloads as HTML (print to PDF).']];
+  return `<div class="grid2">${G.map(([t,s])=>`<div class="card"><div class="bd"><b>${esc(TX(t))}</b><p class="sm" style="margin:6px 0 0">${esc(TX(s))}</p></div></div>`).join('')}</div>${card(TX("Admin handover"),`<div class="tw"><table class="t"><thead><tr><th>${TX("When")}</th><th>${TX("Task")}</th></tr></thead><tbody>${[['Monthly','Run the report pack and record KRI readings (Reports). Check alerts on Home. Run the monthly Thai law change check and log changes in a register review.'],['Quarterly','Complete the access review (Users & access). Review overdue findings, actions and control tests.'],['Every review cycle','Approve the legal register review (Laws & regulations → Register reviews).'],['Yearly','Download a full backup and keep it. Run the archive when usage passes 60%. Review the risk criteria in each risk module (Settings) and the appetite statements (All risks → Risk appetite).'],
+ ['Before a committee meeting','Prepare the committee pack, write the commentary and freeze it (Reports → Committee packs). Record the decisions afterwards.'],['Joiners','Send the link, approve the access request, set module roles, link the staff record.'],['Leavers','Set status to removed in Users & access and delete their Supabase user. Move their records in Import & reassign → Reassign owners.'],['Backups','Download a full backup monthly (Data & storage). Supabase free projects pause after a week without use and have no automatic backups.']].map(r=>`<tr><td class="b nowrap">${TX(r[0])}</td><td class="sm">${TX(r[1])}</td></tr>`).join('')}</tbody></table></div>`,{flush:1})}${card(TX("Constraints"),`<ul class="sm" style="margin:0;padding-left:18px;line-height:1.7"><li>${TX("Database: Supabase free plan holds 500 MB (well above the old 25,000-record limit). Keep using the archive run.")}</li><li>${TX("Module roles are enforced by the database: people can change records only in modules where they hold a role with more than view rights. Data subject requests and incidents are visible only to people with a Data Privacy or Incidents role.")}</li><li>${TX("Sign-in is by invitation only and needs an authenticator app (MFA) every time.")}</li><li>${TX("Every change is written to a tamper-proof audit trail that nobody, admins included, can edit or delete.")}</li><li>${TX("Keep whistleblowing and privileged legal matters off the platform.")}</li></ul>`)}`};
 
 /* ===================== Reports (rpt) ===================== */
-MOD('rpt',{name:'Reports',group:'Report',icon:'chart',perms:{view:'View',export:'Export'},roles:{'Module admin':'*','Report reader':['view','export'],'Viewer':['view']},
-  fallback:m=>Object.keys(m.modules||{}).length?'Viewer':null,views:[['pack','Report pack',vReportPack],['kris','KRIs',vKris],['exports','Data exports',vExports]]});
+MOD('rpt',{name:'Reports',group:'Report',icon:'chart',perms:{view:'View',export:'Export',packs:'Read committee packs',create:'Prepare packs and record decisions',freeze:'Freeze packs'},roles:{'Module admin':'*','Report reader':['view','export','packs'],'Committee secretary':['view','export','packs','create','freeze'],'Viewer':['view']},
+  fallback:m=>Object.keys(m.modules||{}).length?'Viewer':null,views:[['pack','Report pack',vReportPack],['packs','Committee packs',vPacks,pkSee],['trace','Traceability',vTrace],['gaps','Register gaps',vGaps],['kris','KRIs',vKris],['exports','Data exports',vExports]]});
 function packData(month){const iss=D.findings.filter(isIssue);const open=iss.filter(fOpen);const od=open.filter(f=>isOverdue(f.due));const risks=D.risks.filter(riskOpen).sort(by(r=>-resS(r)));const cs=covStats(D.obligations);
   const mEnd=addM(month+'-01',1),inM=d=>d&&d>=month+'-01'&&d<mEnd;const inc=D.incidents.filter(i=>inM((i.reportedAt||i.createdAt||'').slice(0,10)));const br=D.incidents.filter(i=>i.type==='Personal data breach');
   const bullets=say([TX("{0} open findings ({1} critical/high), {2} overdue.",open.length,open.filter(f=>['Critical','High'].includes(f.severity)).length,od.length),TX("{0} open repeat findings; {1} open findings have had their due date extended.",open.filter(f=>f.repeat==='Yes').length,open.filter(extCount).length),TX("{0} of {1} open risks are above appetite; {2} need a treatment plan.",risks.filter(riskAbove).length,risks.length,risks.filter(needsPlan).length),TX("{0}% of {1} obligations in scope are backed by an implemented control.",cs.pImp,cs.n),TX("{0} incidents logged this month; {1} PDPC notices overdue.",inc.length,br.filter(i=>{const c=breachClock(i);return c&&c.st==='Overdue'}).length),TX("{0} open data subject requests ({1} overdue).",D.dsars.filter(dsarOpen).length,D.dsars.filter(d=>dsarOpen(d)&&isOverdue(dsarDue(d))).length),TX("{0} critical/high vendors due for assessment; {1} active crises.",D.parties.filter(vendorDue).length,D.crises.filter(c=>c.status==='Active').length)]);
@@ -8232,9 +8891,9 @@ function packBody(fmt,month,d){const mname=toD(month+'-01').toLocaleDateString(l
 function packDl(){const u=ui('rpt');const body=packBody(u.fmt,u.month,packData(u.month));const css=`body{font:13px/1.5 "IBM Plex Sans",Arial,sans-serif;color:#16201d;max-width:980px;margin:24px auto;padding:0 20px}h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#0b6e63;border-bottom:1px solid #d8dfdc;padding-bottom:4px;margin-top:22px}table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;font-size:10px;text-transform:uppercase;color:#5b6863;border-bottom:1px solid #d8dfdc;padding:5px}td{padding:5px;border-bottom:1px solid #eef1f0}.pill{display:inline-block;border-radius:9px;padding:0 7px;font-size:11px;background:#eef1f0}.red{background:#f7e1de;color:#b4372b}.solid-red{background:#b4372b;color:#fff}.amb{background:#f8ebcf;color:#9a5d00}.grn{background:#dcefe2;color:#2c7444}.mut{color:#5b6863}@media print{body{margin:0}}`;
   download((u.fmt==='board'?'board-summary-':'management-report-')+u.month+'.html',`<!doctype html><html><head><meta charset="utf-8"><title>${TX("GRC report {0}",u.month)}</title><style>${css}</style></head><body>${body}</body></html>`,'text/html').then(ok=>{if(ok)audit('rpt','report pack downloaded',null,null,u.fmt+' '+u.month)})}
 function packCopy(){const t=packData(ui('rpt').month).bullets.map(b=>'• '+b).join('\n');navigator.clipboard.writeText(t).then(()=>toast(TX("Summary copied"))).catch(()=>modal({title:TX("Summary"),body:`<div class="code">${esc(t)}</div>`,foot:`<button class="btn" onclick="closeModal()">${TX("Close")}</button>`}))}
-function vExports(){const regs=[['ropa','activities','ROPA activities'],['ropa','pdata','Data inventory'],['ropa','dsars','Data subject requests'],['ropa','dpias','DPIAs'],['lrc','laws','Laws, standards, contracts and policies'],['lrc','obligations','Obligations'],['rrv','assessments','Gap assessments'],['rrv','actions','Compliance actions'],['ctl','controls','Controls'],['ctl','evidence','Evidence'],['ctl','ctests','Control tests'],['rsk','risks','Risk register'],['rsk','kris','KRIs'],['rsk','rscen','Risk scenarios'],['csrm','isrows','IS risk rows'],['fnd','findings','Findings, CPARs and POA&Ms'],['asr','engagements','Engagements'],['ast','systems','Assets'],['fac','sites','Sites'],['tpm','parties','Third parties'],['tpm','tpa','Vendor assessments'],['inc','incidents','Incidents'],['cyb','scans','Scans'],['cyb','pentests','Pen tests'],['bcm','bia','BIAs'],['bcm','bplans','Continuity plans'],['bcm','exercises','Exercises'],['bcm','crises','Crises'],['dcc','docs','Documents'],['dcc','dreqs','Document requests'],['prc','processes','Business processes']].filter(x=>can(x[0],'view'));
+function vExports(){const regs=[['ropa','activities','ROPA activities'],['ropa','pdata','Data inventory'],['ropa','dsars','Data subject requests'],['ropa','dpias','DPIAs'],['lrc','laws','Laws, standards, contracts and policies'],['lrc','obligations','Obligations'],['rrv','assessments','Gap assessments'],['rrv','actions','Compliance actions'],['ctl','controls','Controls'],['ctl','evidence','Evidence'],['ctl','ctests','Control tests'],['rsk','risks','Risk register'],['rsk','kris','KRIs'],['rsk','appet','Risk appetite statements'],['rpt','pdecs','Committee decisions'],['rsk','rscen','Risk scenarios'],['csrm','isrows','IS risk rows'],['fnd','findings','Findings, CPARs and POA&Ms'],['asr','engagements','Engagements'],['ast','systems','Assets'],['fac','sites','Sites'],['tpm','parties','Third parties'],['tpm','tpa','Vendor assessments'],['inc','incidents','Incidents'],['cyb','scans','Scans'],['cyb','pentests','Pen tests'],['bcm','bia','BIAs'],['bcm','bplans','Continuity plans'],['bcm','exercises','Exercises'],['bcm','crises','Crises'],['dcc','docs','Documents'],['dcc','dreqs','Document requests'],['prc','processes','Business processes']].filter(x=>can(x[0],'view'));
   return `${banner('info',`<div class="grow">${TX("CSV of any register you can view. References are written out as names.")}</div>`)}<div class="card"><div class="bd flush"><div class="tw"><table class="t"><thead><tr><th>${TX("Register")}</th><th class="n">${TX("Records")}</th><th></th></tr></thead><tbody>${regs.map(([m,k,l])=>`<tr><td>${esc(TX(l))}</td><td class="n">${D[k].length}</td><td>${btn(TX("CSV"),`exportCol(${js(k)})`,{cls:'sm',dis:!D[k].length})}</td></tr>`).join('')}</tbody></table></div></div></div>`}
-function exportCol(k){const rows=D[k];const keys=uniq(rows.flatMap(r=>Object.keys(r))).filter(x=>!['history','assessHist','tests','clocks','clientCheck','exts','qs','answers','groups','versions','draft'].includes(x));const fields=Object.fromEntries((schemaFor(k,rows[0]||{})||[]).filter(f=>f.k).map(f=>[f.k,f]));
+function exportCol(k){const rows=D[k];const keys=uniq(rows.flatMap(r=>Object.keys(r))).filter(x=>!['history','assessHist','tests','clocks','clientCheck','exts','qs','answers','groups','versions','draft','kriLimits'].includes(x));const fields=Object.fromEntries((schemaFor(k,rows[0]||{})||[]).filter(f=>f.k).map(f=>[f.k,f]));
   const val=(r,c)=>{const v=r[c];const f=fields[c];if(f){if(f.t==='ref')return lbl(f.o,v);if(f.t==='refs')return arr(v).map(x=>lbl(f.o,x)).join('; ');if(f.t==='obl')return arr(v).map(x=>lbl('obligations',x)).join('; ');if(f.t==='staff')return staffName(v);if(f.t==='staffs')return arr(v).map(staffName).join('; ');if(f.t==='table')return arr(v).map(x=>Object.values(x).join(' / ')).join(' | ')}
     if(['createdBy','updatedBy','by','approvedBy','verifiedBy','checkedOutBy','requestedBy'].includes(c))return who(v);if(typeof v==='object'&&v!==null)return JSON.stringify(v);return v};
   csvDl(k+'-'+today()+'.csv',keys.map(c=>fields[c]?fields[c].l:c),rows.map(r=>keys.map(c=>val(r,c))));audit('rpt','export',k,null,rows.length+' records')}
