@@ -20,6 +20,7 @@
       return { code: 'invalid_argument', message: msg };
     if (e.code === '54000' || /too large|payload/i.test(msg)) return { code: 'invalid_argument', message: 'Record too large: ' + msg };
     if (/JWT|expired|not signed in/i.test(msg)) return { code: 'revoked', message: msg };
+    if (/failed to fetch|networkerror|load failed/i.test(msg)) return { code: 'unavailable', message: 'the connection was lost. Check your network and try again.' };
     if (e.status === 429 || /rate limit/i.test(msg)) return { code: 'resource_exhausted', message: msg };
     return { code: e.code || 'unknown', message: msg };
   }
@@ -78,6 +79,28 @@
       async set(body) {
         const { error } = await sb.from(TABLE).upsert({ path, id, data: body }, { onConflict: 'path,id' });
         if (error) { reloadPath(path); throw mapErr(error); }
+      },
+      // the stored record now, with its version (updated_at is stamped by the database on every write)
+      async get() {
+        const { data, error } = await sb.from(TABLE).select('data,updated_at,updated_by').eq('path', path).eq('id', id).maybeSingle();
+        if (error) throw mapErr(error);
+        return { id, exists: !!data, ver: data ? data.updated_at : null, by: data ? data.updated_by : '', data: () => (data ? data.data || {} : undefined) };
+      },
+      // write only if the stored version is still `ver` (null: only if there is no record yet). False: someone else wrote first.
+      async swap(body, ver) {
+        if (ver === null) {
+          const { error } = await sb.from(TABLE).insert({ path, id, data: body });
+          if (!error) return true;
+          if (error.code === '23505') return false;
+          reloadPath(path); throw mapErr(error);
+        }
+        const { data, error } = await sb.from(TABLE).update({ data: body }).eq('path', path).eq('id', id).eq('updated_at', ver).select('id');
+        if (error) { reloadPath(path); throw mapErr(error); }
+        if (data && data.length) return true;
+        const now = await this.get();
+        // same version and still nothing written: the database refused the change
+        if (now.exists && now.ver === ver) { reloadPath(path); throw { code: 'invalid_argument', message: 'refused' }; }
+        return false;
       },
       async delete() {
         const { data, error } = await sb.from(TABLE).delete().eq('path', path).eq('id', id).select('id');

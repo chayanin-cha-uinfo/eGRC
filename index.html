@@ -148,6 +148,12 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
 #modal{position:fixed;inset:0;z-index:40;display:none;align-items:flex-start;justify-content:center;background:rgba(8,16,18,.45);overflow:auto;padding:max(24px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 24px max(12px,env(safe-area-inset-left,0px))}
 #modal .sheet{background:var(--panel);border-radius:12px;width:min(760px,100%);box-shadow:0 20px 50px rgba(0,0,0,.25);display:flex;flex-direction:column;max-height:calc(100vh - 48px)}
 #modal .sheet.wide{width:min(1100px,100%)}#modal .sheet.narrow{width:min(480px,100%)}
+#clash{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;background:rgba(8,16,18,.55);overflow:auto;padding:max(24px,env(safe-area-inset-top,0px)) 12px 24px}
+#clash .sheet{background:var(--panel);border-radius:12px;width:min(760px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;max-height:calc(100vh - 48px)}
+#clash .mh{padding:14px 18px;border-bottom:1px solid var(--line)}#clash .mh h2{margin:0;font-size:16px}#clash .mb{padding:14px 18px;overflow:auto;flex:1}#clash .mb p{margin:0 0 12px}
+#clash .mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.cff{margin:0 0 14px}.cfg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}.cfo{display:block;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;min-width:0}.cfo:has(input:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.cfv{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:13px}
+@media(max-width:560px){.cfg{grid-template-columns:1fr}}
 #modal .mh{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}#modal .mh h2{margin:0;font-size:16px;flex:1}
 #modal .mb{padding:14px 18px;overflow:auto;flex:1}
 #modal .mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
@@ -291,7 +297,7 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
 <div id="toast"></div>
 <script src="vendor/supabase-js-2.120.0.min.js"></script>
 <script src="config.js"></script>
-<script src="supabase-bridge.js"></script>
+<script src="supabase-bridge.js?v=20261222b"></script>
 <script>
 'use strict';
 /* ===================== utilities ===================== */
@@ -316,7 +322,7 @@ const sum=(a,f=x=>x)=>a.reduce((s,x)=>s+(+f(x)||0),0);
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const by=(f,dir=1)=>(a,b)=>{const x=f(a),y=f(b);return (x>y?1:x<y?-1:0)*dir};
 const groupBy=(a,f)=>a.reduce((m,x)=>{const k=f(x);(m[k]=m[k]||[]).push(x);return m},{});
-const clone=o=>JSON.parse(JSON.stringify(o??null));
+const clone=o=>{const c=JSON.parse(JSON.stringify(o??null));if(o&&typeof o==='object'&&o[BASE])c[BASE]=o[BASE];return c};
 const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>v===undefined?null:v));
 const plural=(n,w,p)=>n+' '+(n===1?w:(p||w+'s'));
 const trunc=(s,n=90)=>{s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s};
@@ -388,39 +394,249 @@ col('crises','modules/bcm/crises',{name:'Crisis',pfx:'CRS',mod:'bcm'});
 const MASTER_COLS=['systems','parties','processes','sites','units','staff'];
 const CFG=n=>IX.config[n]||{};
 
+/* ===================== safe simultaneous editing (R3) =====================
+   Every record in memory carries the version it was read as (BASE). Spreading or cloning a record keeps it, so a
+   save knows what the person started from. A save reads the stored record first and combines three versions:
+   the starting one, mine, and the stored one. Different fields are kept from both people; the same field, or a
+   decision (status, approval, rating) next to someone else's edit, is shown to the person and nothing is saved
+   until they choose. */
+const BASE=Symbol('base'),SENT=Symbol('sent');
+const RAWS=new WeakMap();
+const strOf=o=>{const {id,...b}=o||{};return JSON.stringify(clean(b))};
+const rawStr=o=>{let s=RAWS.get(o);if(s===undefined){s=strOf(o);RAWS.set(o,s)}return s};
+const baseTag=(k,id)=>{const r=R(k,id);return r&&r[BASE]?{[BASE]:r[BASE]}:{}};
+/* normal form for comparing: blank, missing and empty are the same; 3 and "3" are the same; key order is ignored */
+function nf(v){if(v===undefined||v===null||v==='')return '';if(typeof v==='number'||typeof v==='string')return String(v).replace(/\r\n/g,'\n').trim();
+  if(Array.isArray(v))return v.length?v.map(nf):'';if(typeof v==='object'){const o={};let n=0;for(const k of Object.keys(v).sort()){const x=nf(v[k]);if(x!==''){o[k]=x;n++}}return n?o:''}return v}
+const nk=v=>JSON.stringify(nf(v));
+const same=(a,b)=>a===b||nk(a)===nk(b);
+const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const NEST_META=new Set(['by','changedAt','updatedAt','updatedBy']);
+/* three-way merge of one value: b = starting, m = mine, c = stored, p = whose value wins a clash. Returns [value, clash] */
+function mg(b,m,c,p){if(same(m,c)||same(b,m))return [c,false];if(same(b,c))return [m,false];
+  if(isObj(m)&&isObj(c)){const bo=isObj(b)?b:{},o={};let x=false;for(const k of new Set([...Object.keys(c),...Object.keys(m)])){const [v,f]=mg(bo[k],m[k],c[k],NEST_META.has(k)?'m':p);if(v!==undefined)o[k]=v;if(f&&!NEST_META.has(k))x=true}return [o,x]}
+  if(Array.isArray(m)&&Array.isArray(c)){const r=mgArr(Array.isArray(b)?b:[],m,c,p);if(r)return r}
+  return [p==='m'?m:c,true]}
+function mgArr(b,m,c,p){const all=[b,m,c];const uniqBy=f=>all.every(a=>new Set(a.map(f)).size===a.length);
+  if(all.every(a=>a.every(x=>typeof x==='string'||typeof x==='number'))&&uniqBy(String)){const B=new Set(b.map(String)),M=new Set(m.map(String)),C_=new Set(c.map(String));
+    return [[...c.filter(x=>!(B.has(String(x))&&!M.has(String(x)))),...m.filter(x=>!B.has(String(x))&&!C_.has(String(x)))],false]}
+  if(all.every(a=>a.every(isObj)))for(const key of ['id','ref','key']){if(!all.every(a=>a.every(x=>x[key]!==undefined&&x[key]!==null&&x[key]!==''))||!uniqBy(x=>String(x[key])))continue;
+    const by_=a=>new Map(a.map(x=>[String(x[key]),x]));const B=by_(b),M=by_(m),C_=by_(c);const out=[];let clash=false;
+    for(const [i,x] of C_){if(M.has(i)){const [v,f]=mg(B.get(i),M.get(i),x,p);out.push(v);clash=clash||f}else if(!B.has(i))out.push(x);else if(!same(B.get(i),x)){clash=true;if(p==='c')out.push(x)}}
+    for(const [i,x] of M){if(C_.has(i))continue;if(!B.has(i))out.push(x);else if(!same(B.get(i),x)){clash=true;if(p==='m')out.push(x)}}
+    return [out,clash]}
+  const B=b.map(nk),M=m.map(nk),C_=c.map(nk);if(B.every(x=>M.includes(x)&&C_.includes(x)))return [[...c,...m.filter((x,i)=>!B.includes(M[i])&&!C_.includes(M[i]))],false];
+  return null}
+
+/* whole records */
+const TOP_META=new Set(['updatedAt','updatedBy','by','at','changedAt','eff','createdAt','createdBy']);
+const DECISION=/^(status|stage|decision|outcome|result|rating|grading|effectiveness|isAccepted)$|approv|signed|signoff|verif|decided|reviewedBy/i;
+const OWN={};// what this tab itself saved last, per record and field: never a clash with yourself
+function combine(k,id,baseS,mine,cur){const b=baseS?JSON.parse(baseS):{};const own=OWN[k+'|'+id]||{};const out={},alt={},clash=[],mineCh=[],theirCh=[];
+  for(const f of new Set([...Object.keys(cur),...Object.keys(mine)])){if(f==='id')continue;let v;
+    if(f==='history'){const B=arr(b[f]).map(nk),C_=arr(cur[f]).map(nk);v=[...arr(cur[f]),...arr(mine[f]).filter(x=>{const n=nk(x);return !B.includes(n)&&!C_.includes(n)})].slice(-60);if(!v.length&&cur[f]===undefined&&mine[f]===undefined)v=undefined}
+    else if(TOP_META.has(f))v=mg(b[f],mine[f],cur[f],'m')[0];
+    else{const ownT=own[f]!==undefined&&own[f]===nk(cur[f]);if(!same(b[f],mine[f]))mineCh.push(f);if(!same(b[f],cur[f])&&!ownT)theirCh.push(f);
+      const [x,cl]=mg(b[f],mine[f],cur[f],'m');v=x;if(cl&&!ownT){clash.push(f);alt[f]=mg(b[f],mine[f],cur[f],'c')[0]}}
+    if(v!==undefined)out[f]=v}
+  // ids added to or removed from a list (linked controls, risks) are not an edit of the content a decision was made on
+  const content=f=>![b[f],mine[f],cur[f]].every(v=>v==null||v===''||(Array.isArray(v)&&v.every(x=>typeof x!=='object')));
+  const dec=l=>l.some(f=>DECISION.test(f));const M=mineCh.filter(f=>!same(mine[f],cur[f])),T=theirCh.filter(f=>!same(mine[f],cur[f]));
+  const guard=k!=='config'&&k!=='members'&&!clash.length&&((dec(M)&&T.some(content))||(dec(T)&&M.some(content)));
+  return {body:out,alt,clash,mineCh:M,theirCh:T,guard,b}}
+
+/* ---------- what the screen was showing: starting versions for forms and pages that re-read the record on save ---------- */
+let VSC=new Map(),LSC={sc:null,t:0};
+const scopes=()=>[VSC,MODAL?MODAL.sc:Date.now()-LSC.t<1500?LSC.sc:null].filter(Boolean);
+const modalScope=()=>MODAL&&MODAL.sc?MODAL.sc:Date.now()-LSC.t<200&&LSC.sc?LSC.sc:new Map(VSC);// a question asked straight after a form belongs to it
+function startOf(k,id,body){const h=body[BASE];const cur=IX[k][id];const cs=cur&&cur[BASE]?cur[BASE].s:null;const own=h&&h.k===k&&h.id===id?h.s:null;
+  if(own!==null&&own!==cs)return own;const key=k+'|'+id;for(const s of scopes().reverse())if(s.has(key))return s.get(key);return own??cs}
+
+/* ---------- snapshots ---------- */
+const INFL=new Map();// saves on their way: {n, rec, from, t}
+const noCheck=(k,id)=>k==='audit'||k==='presence'||(k==='config'&&id==='rolecat');
+function takeSnap(k,docs){return docs.map(d=>{const raw=d.data(),id=d.id;const r={...raw,id};if(k==='audit'||k==='presence')return r;const s=rawStr(raw);const key=k+'|'+id;const fl=INFL.get(key);
+    if(fl){if(fl.n>0&&fl.rec)return fl.rec;if(fl.rec&&fl.from!==null&&Date.now()-fl.t<10000&&nk(JSON.parse(s))===fl.from)return fl.rec;if(!fl.n)INFL.delete(key)}
+    const old=IX[k][id];if(!old&&LOADED.has(k))for(const sc of scopes())if(!sc.has(key))sc.set(key,'{}');// appeared since the screen was drawn
+    if(old&&old[BASE]&&old[BASE].s!==s&&nk(JSON.parse(old[BASE].s))!==nk(raw)){for(const sc of scopes())if(!sc.has(key))sc.set(key,old[BASE].s);liveNote(k,id,old[BASE].s,raw)}
+    r[BASE]={k,id,s};return r}).concat(newOnes(k,docs))}
+/* a record just created here that this snapshot does not have yet */
+function newOnes(k,docs){const out=[];for(const [key,fl] of INFL){if(!key.startsWith(k+'|')||!fl.rec||fl.from!==null||(fl.n<1&&Date.now()-fl.t>3000))continue;const id=key.slice(k.length+1);if(fl.made&&!docs.some(d=>d.id===id))out.push(fl.rec)}return out}
+/* the open form's record was changed by someone else: say so in the form */
+function liveNote(k,id,oldS,raw){const o=MODAL;if(!o||!o.rec||o.rec.k!==k||o.rec.id!==id)return;const c=combine(k,id,oldS,JSON.parse(oldS),raw);if(!c.theirCh.length)return;o.chg=uniq([...arr(o.chg),...c.theirCh]);
+  const mb=$('#modal .mb');if(!mb)return;let el=$('#livechg');if(!el){el=document.createElement('div');el.id='livechg';mb.prepend(el)}
+  el.innerHTML=banner('warn',`<div class="grow"><b>${esc(byWhom(oldS,raw))} changed this record while you have it open:</b> ${esc(o.chg.map(f=>fieldName(k,raw,f)).join(', '))}. Your entries are kept. If you both changed the same field, you choose when you save.</div>`)}
+/* do not redraw a page under someone who is typing in it */
+function typing(){const a=document.activeElement;return !!a&&a.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=file])')&&!a.classList.contains('search')&&a.id!=='newcmt'&&!!a.closest('#view,#drawer')&&a.value!==a.defaultValue}
+let HELD=false;
+addEventListener('focusout',()=>{if(HELD)setTimeout(()=>{if(HELD&&!typing()){HELD=false;dirty()}},120)});
+
+/* ---------- wording ---------- */
+const fieldDef=(k,r,f)=>{try{return schemaFor(k,r).find(x=>x.k===f)}catch(e){return null}};
+const FNAMES={L:'Likelihood',I:'Impact',rL:'Residual likelihood',rI:'Residual impact',tL:'Target likelihood',tI:'Target impact',milestones:'Actions',answers:'Answers',exts:'Due date changes',ref:'Reference',uid:'Linked account',modules:'Module roles',platformRole:'Platform role',routing:'Alert routing',text:'Text'};
+const fieldName=(k,r,f)=>{const d=fieldDef(k,r,f);return d?d.l:FNAMES[f]||(s=>s[0].toUpperCase()+s.slice(1).toLowerCase())(f.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' '))};
+const AUTO_F=/^(updatedAt|updatedBy|reviewedAt|approvedAt|decidedAt|lastReview)$/;
+const namesOf=(k,r,fs)=>{const v=fs.filter(f=>!AUTO_F.test(f));return uniq((v.length?v:fs).map(f=>fieldName(k,r,f)))};
+function byWhom(oldS,cur,uid){const o=oldS?JSON.parse(oldS):{};const u=uid||(cur.updatedAt!==o.updatedAt?cur.updatedBy:'')||(cur.at!==o.at?cur.by:'');if(!u)return 'Someone else';if(u===S.me.id)return 'You, in another window,';const n=who(u);return n==='Platform user'?'Someone else':n}
+function anyVal(v,d=0){if(v===undefined||v===null||v==='')return '<span class="faint">(empty)</span>';if(Array.isArray(v))return v.length?v.slice(0,40).map(x=>d?anyVal(x,d+1):'<div>'+anyVal(x,d+1)+'</div>').join(d?', ':'')+(v.length>40?`<div class="mut">and ${v.length-40} more</div>`:''):'<span class="faint">(empty)</span>';
+  if(typeof v==='object')return Object.entries(v).filter(([k,x])=>x!==''&&x!=null&&!NEST_META.has(k)&&k!=='id').map(([k,x])=>`<span class="mut">${esc(fieldName('',{},k))}:</span> ${anyVal(x,d+1)}`).join('; ')||'<span class="faint">(empty)</span>';
+  if(typeof v==='string'){if(IX.staff[v])return esc(staffName(v));if(IX.members[v])return esc(who(v));for(const k of ['controls','risks','obligations','systems','parties','processes','findings'])if(IX[k]&&IX[k][v])return esc(lbl(k,v));if(/^\d{4}-\d\d-\d\d$/.test(v))return esc(fmtD(v));if(/^\d{4}-\d\d-\d\dT/.test(v))return esc(fmtDT(v))}return esc(v===true?'Yes':v===false?'No':v)}
+function showVal(k,r,f,v){const d=fieldDef(k,r,f);if(v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length))return '<span class="faint">(empty)</span>';if(d&&d.t!=='ro')try{return fmtVal(d,v,r)}catch(e){}return anyVal(v)}
+const CFGN={org:'Organisation settings',roles:'Role rights',integrations:'Integrations',security:'Security settings',isms:'IS risk settings',rsk:'Risk criteria',ropa:'ROPA settings',dcc:'Document settings',ast:'Asset settings',lrc:'Legal register settings',accessreview:'Access review'};
+const recName=(k,id,r)=>k==='config'?CFGN[id]||'Settings':(r.ref?r.ref+' ':'')+(C[k].title(r)||C[k].name);
+
+/* ---------- the question ---------- */
+let CFQ=Promise.resolve();
+const askClash=(...a)=>{const p=CFQ.then(()=>clashBox(...a));CFQ=p.catch(()=>{});return p};
+function clashBox(k,id,c,mine,cur,whoN,gone){return new Promise(res=>{const el=document.createElement('div');el.id='clash';const back=$('#modal').style.display==='flex';const nm=esc(recName(k,id,cur||mine));const pick={};
+  const col=(f,side,v)=>`<label class="cfo"><span class="b"><input type="radio" name="cf_${esc(f)}" value="${side}"> ${side==='c'?esc(whoN.replace(/,$/,''))+(whoN==='Someone else'?'':'’s version'):'Yours'}</span><div class="cfv">${showVal(k,side==='c'?cur:mine,f,v)}</div></label>`;
+  const chg=(f,now)=>`<div><b>${esc(fieldName(k,cur,f))}:</b> <span class="mut">${showVal(k,cur,f,c.b[f])}</span> → ${showVal(k,cur,f,now)}</div>`;
+  let title,body,ok;
+  if(gone){title='This record was deleted';ok='Save it again';body=`<p><b>${nm}</b> was deleted while you were changing it. Nothing has been saved. Save it again to bring it back with your changes; its old links, attachments and comments do not come back.</p>`}
+  else if(c.clash.length){title='You both changed the same thing';ok='Save';body=`<p>${esc(whoN)} changed <b>${nm}</b> while you were working on it. Choose what to keep. Nothing has been saved yet.</p>`+(c.clash.length>1?`<div class="bar"><button class="btn sm" data-all="c">Keep all of theirs</button><button class="btn sm" data-all="m">Keep all of mine</button></div>`:'')+
+    c.clash.map(f=>`<div class="cff"><div class="b">${esc(fieldName(k,cur,f))}</div><div class="cfg">${col(f,'c',c.alt[f])}${col(f,'m',c.body[f])}</div>${c.b[f]!=null&&c.b[f]!==''&&typeof c.b[f]!=='object'?`<div class="xs mut">Before: ${showVal(k,cur,f,c.b[f])}</div>`:''}</div>`).join('');
+    const t=c.theirCh.filter(f=>!c.clash.includes(f)),m=c.mineCh.filter(f=>!c.clash.includes(f));if(t.length||m.length)body+=`<p class="sm mut">Kept from both: ${esc(namesOf(k,cur,[...t,...m]).join(', '))}.</p>`}
+  else{title='Changed since you opened it';ok='Save my change too';const vis=l=>{const v=l.filter(f=>!AUTO_F.test(f));return v.length?v:l};body=`<p>${esc(whoN)} changed <b>${nm}</b> while you were working on it. Check that your decision still holds. Nothing has been saved yet.</p><div class="secttl">${esc(whoN==='Someone else'?'Their change':whoN.replace(/,$/,'')+'’s change')}</div><div class="sm list1">${vis(c.theirCh).map(f=>chg(f,cur[f])).join('')}</div><div class="secttl">Your change</div><div class="sm list1">${vis(c.mineCh).map(f=>chg(f,mine[f])).join('')}</div>`}
+  el.innerHTML=`<div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="cf_t"><div class="mh"><h2 id="cf_t">${title}</h2></div><div class="mb">${body}</div><div class="mf"><button class="btn" data-x>${back?'Back to my form':'Do not save mine'}</button><button class="btn p" data-ok>${ok}</button></div></div>`;document.body.appendChild(el);
+  const okB=el.querySelector('[data-ok]');const upd=()=>{okB.disabled=!gone&&c.clash.some(f=>!pick[f])};upd();const prev=document.activeElement;
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fin(null)}else if(e.key==='Tab'){const q=$$('button:not(:disabled),input',el);const i=q.indexOf(document.activeElement);e.preventDefault();q[(i+(e.shiftKey?-1:1)+q.length)%q.length].focus()}};
+  const fin=v=>{document.removeEventListener('keydown',key,true);el.remove();if(prev&&prev.isConnected)prev.focus();res(v)};document.addEventListener('keydown',key,true);
+  el.addEventListener('change',e=>{if(e.target.name){pick[e.target.name.slice(3)]=e.target.value;upd()}});
+  $$('[data-all]',el).forEach(b=>b.onclick=()=>{c.clash.forEach(f=>{pick[f]=b.dataset.all});$$('input[type=radio]',el).forEach(i=>{i.checked=i.value===b.dataset.all});upd()});
+  el.querySelector('[data-x]').onclick=()=>fin(null);okB.onclick=()=>fin(pick);el.querySelector('[data-x]').focus()})}
+
+/* ---------- saving ---------- */
+const stale=m=>({code:'stale',message:m});
+const TAB=newId();
+/* the stored record and a write that only succeeds if nobody wrote in between. Production: one conditional update
+   in the database (bridge). claude.ai: a short lease on the document around read and write. */
+const readNow=(k,id,bulk,isNew)=>readDoc(C[k].path,id,{holder:k==='docs'?S.me.id:TAB,tries:bulk?0:10,isNew});
+async function readDoc(path,id,{holder,tries,isNew=true}){const d=S.db.collection(path).doc(id);
+  if(d.swap){const g=await d.get();return {exists:g.exists,data:g.exists?g.data():null,by:g.by||'',write:b=>d.swap(b,g.exists?g.ver:null)}}
+  let g=await d.get();if((g.exists||isNew)&&tries&&d.acquire){for(let i=0;i<tries;i++){const l=await d.acquire({holder,ttlMs:1000});if(l.acquired)break;await sleep(150)}g=await d.get()}
+  const there=g.exists&&Object.keys(g.data()||{}).length>0;// a lease can leave an empty document behind
+  return {exists:there,data:there?g.data():null,by:'',write:async b=>{await d.set(b);return true}}}
+const QUE=new Map();
+function putRec(k,id,body,o={}){const b=clean({...body});delete b.id;const isNew=!IX[k][id]&&!(body[BASE]&&body[BASE].k===k&&body[BASE].id===id);const start=o.base!==undefined?o.base:startOf(k,id,body);const prev=IX[k][id];
+  if(!S.db){memSet(k,id,b);dirty();return Promise.resolve({...b,id})}
+  // show it at once, combined with what is already on screen; a clash waits for the answer
+  let shown=null;if(prev&&prev[BASE]&&start!==null&&prev[BASE].s!==start){const c=combine(k,id,start,b,JSON.parse(prev[BASE].s));if(!c.clash.length&&!c.guard)shown=c.body}else shown=b;
+  if(shown)memSet(k,id,shown);dirty();
+  const key=k+'|'+id;const fl=INFL.get(key)||{n:0,from:null,t:0};fl.n++;fl.rec=IX[k][id];fl.made=isNew;INFL.set(key,fl);
+  const p=(QUE.get(key)||Promise.resolve()).catch(()=>{}).then(()=>writeRec(k,id,b,start,isNew,o,fl));QUE.set(key,p);
+  const done=()=>{fl.n--;fl.t=Date.now();if(QUE.get(key)===p)QUE.delete(key)};
+  return p.then(v=>{done();return v},e=>{done();if(fl.n<1)INFL.delete(key);if(e&&e.cur!==undefined){if(e.cur)memSet(k,id,e.cur);else memDel(k,id)}else if(prev)memSet(k,id,JSON.parse(prev[BASE]?prev[BASE].s:strOf(prev)));else memDel(k,id);dirty();throw e})}
+async function writeRec(k,id,b,start,isNew,o,fl){let mine=b,base=start,joined=null,said='';const tries=o.bulk?7:2;let fails=0;
+  for(let n=0;n<12;n++){try{
+    // a brand-new record has a random id, so nothing can be there yet
+    if(isNew&&!n&&/^[a-z0-9]{12,16}$/.test(id)){const d=S.db.collection(C[k].path).doc(id);if(d.swap?await d.swap(mine,null):(await d.set(mine),true))return settle(k,id,b,mine,start,fl,{})}
+    const g=await readNow(k,id,o.bulk,!base);const cur=g.data;let out=mine;
+    if(!g.exists){if(base){if(o.bulk)throw {...stale('it was deleted at the same time'),cur:null};fl.rec=null;if(!await askClash(k,id,null,mine,null,'',true))throw {...stale('Not saved. The record was deleted by someone else.'),cur:null};base=null}}
+    else if(same(cur,mine)){return settle(k,id,b,cur,start,fl,{o})}
+    else if(!base||nk(JSON.parse(base))!==nk(cur)){const c=combine(k,id,base,mine,cur);const w=byWhom(base,cur,g.by);
+      if(c.clash.length||c.guard){const nms=namesOf(k,cur,c.clash.length?c.clash:c.theirCh).join(', ');
+        if(o.bulk)throw {...stale(`${w.replace(/,$/,'')} changed it at the same time (${nms})`),cur};
+        memSet(k,id,cur);fl.rec=IX[k][id];dirty();const pick=await askClash(k,id,c,mine,cur,w,false);if(!pick)throw {...stale('Not saved. '+w+' changed '+nms+' first.'),cur};
+        for(const f of c.clash)if(pick[f]==='c'){if(c.alt[f]===undefined)delete c.body[f];else c.body[f]=c.alt[f]}
+        if(c.clash.length)said='Kept: '+c.clash.map(f=>fieldName(k,cur,f)+' ('+(pick[f]==='c'?'theirs':'own')+')').join(', ');else said='Saved after seeing the other change to '+nms;
+        // the choice was made against this stored version: go round again in case it moved meanwhile
+        mine=c.body;base=JSON.stringify(cur);joined=null;continue}
+      out=c.body;if(c.theirCh.length)joined={w,f:namesOf(k,cur,c.theirCh)}}
+    if(await g.write(clean(out)))return settle(k,id,b,out,start,fl,{from:g.exists?nk(cur):null,joined,said,o})}
+    catch(e){if(e&&['resource_exhausted','unavailable'].includes(e.code)&&fails<tries){await sleep(Math.min(8000,400*2**fails++));continue}throw e}}
+  throw {code:'unavailable',message:'other people keep changing this record. Try again in a moment.'}}
+function settle(k,id,sent,out,start,fl,{from=null,joined,said,o={}}){const key=k+'|'+id;const b0=start?JSON.parse(start):{};const own=OWN[key]=OWN[key]||{};for(const f of Object.keys(sent))if(!TOP_META.has(f)&&!same(sent[f],b0[f]))own[f]=nk(out[f]);
+  if(fl.n<2){memSet(k,id,clean(out));fl.rec=IX[k][id]}fl.from=from;for(const s of scopes())s.delete(key);dirty();
+  if(joined&&!o.bulk)toast('Saved. '+joined.w.replace(/,$/,'')+' also changed '+joined.f.join(', ')+'; both changes are kept.');
+  if(said)audit(C[k].mod==='org'||!C[k].mod?'platform':C[k].mod,'edit conflict resolved',k,{...out,id},said);
+  return {...clean(out),id}}
+/* before a delete: has someone changed it since the person looked? */
+async function deleteOk(k,id,baseS){if(!S.db||!baseS)return true;let g;try{g=await S.db.collection(C[k].path).doc(id).get()}catch(e){return true}if(!g.exists)return true;const c=combine(k,id,baseS,JSON.parse(baseS),g.data());if(!c.theirCh.length)return true;
+  return ask('Changed just now',`${byWhom(baseS,g.data(),g.by)} changed this record while you were deciding: ${namesOf(k,g.data(),c.theirCh).join(', ')}. Delete it anyway?`,{danger:1,ok:'Delete anyway'})}
+
+/* ===================== unique reference numbers (R3) =====================
+   A new number is reserved in the database before the record is saved: one counter per series (collection "refs",
+   for example OBL-), moved on by a write that only succeeds if nobody moved it first. During a load or import a
+   few numbers are reserved at a time and the unused ones are given back. */
+const RES=new Set(),ISSUED=new Map(),SER=new Map();// numbers this tab saved; numbers it proposed; its reserved ranges
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* a proposal counts for a few seconds and for one record, so a number someone types later is never replaced */
+const issue=(ref,pre,suf,w)=>{const o=ISSUED.get(ref),t=Date.now();ISSUED.set(ref,{pre,suf,n:+ref.slice(pre.length,ref.length-suf.length),w,t,c:o&&t-o.t<5000?o.c+1:1});return ref};
+const proposed=ref=>{const i=ISSUED.get(ref);return i&&Date.now()-i.t<5000?i:null};
+const grab=ref=>{const i=proposed(ref);if(i&&--i.c<1)ISSUED.delete(ref);return i};
+const serId=key=>'n_'+[...key].map(c=>/[A-Za-z0-9_.-]/.test(c)?c:'~'+c.codePointAt(0).toString(16)+'~').join('');
+async function claimRef(k,ref,i){if(!i||!S.db)return ref;const key=i.pre+'#'+i.suf;let s=SER.get(key);if(!s)SER.set(key,s={id:serId(key),q:Promise.resolve(),last:0,start:1,end:0,size:1,t:0});
+  const p=s.q.then(()=>takeNo(s,i.n,n=>{const f=i.pre+String(n).padStart(i.w,'0')+i.suf;return RES.has(f)||D[k].some(x=>x.ref===f)}));s.q=p.catch(()=>{});const n=await p;clearTimeout(s.rel);s.rel=setTimeout(()=>{s.q=s.q.then(()=>giveBack(s)).catch(()=>{})},1500);
+  return i.pre+String(n).padStart(i.w,'0')+i.suf}
+async function takeNo(s,min,used){let n=Math.max(s.last+1,s.start);while(n<=s.end&&used(n))n++;
+  if(n>s.end){s.size=Date.now()-s.t<3000?Math.min(s.size*2,50):1;
+    for(let a=0,f=0;;a++){try{const g=await readDoc('refs',s.id,{holder:TAB,tries:40});const from=Math.max(g.exists?(+g.data.n||0)+1:1,min,s.last+1);
+        if(await g.write({n:from+s.size-1,at:nowISO()})){s.start=n=from;s.end=from+s.size-1;break}if(a>30)throw {code:'unavailable',message:'could not reserve a reference number. Try again.'}}
+      catch(e){if(e&&['resource_exhausted','unavailable'].includes(e.code)&&f<6&&a<=30){await sleep(Math.min(8000,400*2**f++));continue}
+        if(e&&e.code==='invalid_argument'){s.start=s.end=n=Math.max(min,s.last+1);break}throw e}}}
+  s.last=n;s.t=Date.now();return n}
+async function giveBack(s){if(s.last>=s.end)return;const end=s.end;s.end=s.last;// if someone moved on meanwhile, the unused ones stay unused: later records keep higher numbers
+  const g=await readDoc('refs',s.id,{holder:TAB,tries:10});if(g.exists&&+g.data.n===end)await g.write({n:s.last,at:nowISO()})}
+/* after records were cleared or an import undone, numbering starts again from what is left */
+async function resetNos(){RES.clear();const all=[...SER.values()];SER.clear();all.forEach(s=>clearTimeout(s.rel));if(!S.db)return;
+  try{const c=S.db.collection('refs');for(const d of (await c.get()).docs)await c.doc(d.id).delete()}catch(e){console.warn('numbering reset',e)}}
+/* the numbers a record brings with it: reserve those that were proposed here and are new to it.
+   Returns nothing when there is nothing to reserve, so such a save still changes the screen at once. */
+function claimRefs(k,r,rec){const old=IX[k][r.id];const own=r.ref&&(!old||old.ref!==r.ref)?grab(r.ref):null;if(r.ref&&!own)RES.add(r.ref);
+  const had=new Set(arr(old&&old.milestones).map(m=>m&&m.ref));const ms=arr(r.milestones).map(m=>m&&m.ref&&!had.has(m.ref)?grab(m.ref):null);
+  if(!own&&!ms.some(Boolean))return null;
+  return (async()=>{if(own){r.ref=await claimRef(k,r.ref,own);RES.add(r.ref);if(k==='isscen')r.rsid=r.ref;if(!Object.isFrozen(rec)){rec.ref=r.ref;if(k==='isscen')rec.rsid=r.ref}}
+    if(ms.some(Boolean)){const out=[];for(const [i,m] of r.milestones.entries()){if(!ms[i]){out.push(m);continue}const x={...m,ref:await claimRef(k,m.ref,ms[i])};RES.add(x.ref);out.push(x)}r.milestones=out}})()}
+
+/* ---------- repair: records that already share a number ---------- */
+function dupRefs(){const out=[];for(const k of Object.keys(C)){if(['config','members','presence','audit','links','attachments','comments','rscen','isscen'].includes(k)||!(C[k].pfx||C[k].refFn||k==='findings'))continue;
+  for(const rs of Object.values(groupBy(D[k].filter(r=>r.ref),r=>(k==='findings'&&r.parentFinding?r.parentFinding+' ':'')+r.ref))){if(rs.length<2)continue;const s=rs.slice().sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||'')||a.id.localeCompare(b.id));out.push({k,ref:s[0].ref,keep:s[0],move:s.slice(1)})}}return out}
+function dupCard(){const ds=dupRefs();if(!ds.length)return '';const n=sum(ds,d=>d.move.length);const g=groupBy(ds,d=>d.k);
+  return banner('warn',`<div class="grow"><b>${plural(n,'record shares','records share')} a reference number with another record:</b> ${esc(Object.entries(g).map(([k,x])=>C[k].name+' '+sum(x,d=>d.move.length)).join(', '))}. The oldest record keeps the number; the others can get a new one.</div>${isAdmin()&&!S.ro?btn('Review and fix','dupFix()',{cls:'sm p'}):''}`)}
+const newRefFor=(k,r)=>k==='findings'?planRefFor({...r,ref:''}):C[k].refFn?C[k].refFn({...r,ref:''}):nextRef(k);
+function dupFix(){const ds=dupRefs();if(!ds.length)return;const n=sum(ds,d=>d.move.length);const t=(k,r)=>esc(trunc((r.clause?r.clause+' ':'')+C[k].title(r).replace(r.clause?r.clause+' ':'\u0000',''),90));
+  modal({title:'Fix repeated reference numbers',size:'wide',body:`<p style="margin-top:0">${plural(n,'record')} will move to the next free number in the same register. Links between records, owners, attachments and history do not change. The earlier number stays on the record, so searching for it still finds it.</p><div class="tw"><table class="t"><thead><tr><th>Number</th><th>Register</th><th>Keeps the number</th><th>Gets a new number</th></tr></thead><tbody>${ds.map(d=>`<tr><td class="ref">${esc(d.ref)}</td><td>${esc(C[d.k].name)}</td><td class="wrapcell">${t(d.k,d.keep)}</td><td class="wrapcell">${d.move.map(r=>`<div>${t(d.k,r)}</div>`).join('')}</td></tr>`).join('')}</tbody></table></div><p class="sm mut">Documents or emails outside the platform that quote a repeated number are not changed.</p>`,
+    foot:`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn p" id="df_go">Give ${plural(n,'record')} new numbers</button>`,onOpen:()=>{$('#df_go').onclick=async()=>{$('#df_go').disabled=true;let ok=0;const bad=[];
+      for(const d of ds)for(const x of d.move){const r=R(d.k,x.id);if(!r||r.ref!==d.ref)continue;try{const v=await saveRec(d.k,{...r,oldRefId:r.ref,ref:newRefFor(d.k,r)},{silent:1,put:bulkPut});audit(C[d.k].mod||'platform','renumbered',d.k,v,d.ref+' → '+v.ref);ok++;if(ok%10===0)merr(ok+' of '+n)}catch(e){bad.push(d.ref+': '+errMsg(e))}}
+      closeModal();toast(plural(ok,'record')+' renumbered'+(bad.length?'. Not changed: '+bad.slice(0,5).join('; '):''),bad.length?'bad':'')}}})}
+
 /* ===================== data layer ===================== */
 let dirtyT=0;
 const IDX_VER={};
 function reindex(k){IDX_VER[k]=(IDX_VER[k]||0)+1;WORK.c=null;const m={};for(const r of D[k])m[r.id]=r;IX[k]=m;if(HOOK.index[k])HOOK.index[k]()}
 const HOOK={index:{},beforeSave:{},afterSave:{},afterDelete:{}};
-function dirty(){ALERT_CACHE.t=0;WORK.c=null;if(dirtyT)return;dirtyT=requestAnimationFrame(()=>{dirtyT=0;render();renderDrawer(true)})}
-function memSet(k,id,body){const r={...body,id};const i=D[k].findIndex(x=>x.id===id);if(i<0)D[k].push(r);else D[k][i]=r;reindex(k)}
-function memDel(k,id){D[k]=D[k].filter(x=>x.id!==id);reindex(k)}
+function dirty(){ALERT_CACHE.t=0;WORK.c=null;if(dirtyT)return;dirtyT=requestAnimationFrame(()=>{dirtyT=0;if(typing()){HELD=true;return}render();renderDrawer(true);VSC=new Map()})}
+function memSet(k,id,body){const r={...body,id};if(k!=='audit'&&k!=='presence')r[BASE]={k,id,s:strOf(r)};const i=D[k].findIndex(x=>x.id===id);if(i<0)D[k].push(r);else D[k][i]=r;reindex(k)}
+function memDel(k,id){INFL.delete(k+'|'+id);D[k]=D[k].filter(x=>x.id!==id);reindex(k)}
 function subscribe(k){const c=C[k];if(!S.db){LOADED.add(k);return}
   let q=S.db.collection(c.path);if(c.q)q=c.q(q);
-  c.unsub=q.onSnapshot(s=>{D[k]=s.docs.map(d=>({...d.data(),id:d.id}));reindex(k);if(!s.metadata.fromCache)LOADED.add(k);else if(!LOADED.has(k)&&s.size)LOADED.add(k);if((k==='members'||k==='presence')&&HOOK.onData)HOOK.onData();dirty()},
+  c.unsub=q.onSnapshot(s=>{D[k]=takeSnap(k,s.docs);reindex(k);if(!s.metadata.fromCache)LOADED.add(k);else if(!LOADED.has(k)&&s.size)LOADED.add(k);if((k==='members'||k==='presence')&&HOOK.onData)HOOK.onData();dirty()},
     e=>{c.err=e.code;LOADED.add(k);dirty()})}
-async function dbSet(k,id,body){if((k==='members'||k==='config')&&id!=='rolecat')syncServerRoles();const b=clean({...body});delete b.id;memSet(k,id,b);dirty();
-  if(S.db){try{await S.db.collection(C[k].path).doc(id).set(b)}catch(e){toast(errMsg(e),'bad');throw e}}}
+/* o.force: replace whatever is stored (restoring a backup) */
+async function dbSet(k,id,body,o={}){if((k==='members'||k==='config')&&id!=='rolecat')syncServerRoles();
+  if(!o.force&&!noCheck(k,id)){try{return await putRec(k,id,body)}catch(e){toast(errMsg(e),'bad');throw e}}
+  const b=clean({...body});delete b.id;memSet(k,id,b);dirty();
+  if(S.db){try{await S.db.collection(C[k].path).doc(id).set(b)}catch(e){toast(errMsg(e),'bad');throw e}}return {...b,id}}
 async function dbUpdate(k,id,patch){const cur=IX[k][id];if(!cur)return dbSet(k,id,patch);return dbSet(k,id,{...cur,...patch})}
 async function dbDel(k,id){memDel(k,id);dirty();if(S.db){try{await S.db.collection(C[k].path).doc(id).delete()}catch(e){toast(errMsg(e),'bad');throw e}}}
-function errMsg(e){const c=e&&e.code;if(c==='quota_exceeded')return 'Storage is full: the database limit was reached. Archive or delete closed records (Data & storage).';
+function errMsg(e){const c=e&&e.code;if(c==='stale')return e.message;if(c==='quota_exceeded')return 'Storage is full: the database limit was reached. Archive or delete closed records (Data & storage).';
   if(c==='invalid_argument')return 'This change was refused. You may only have view access to the platform; ask a platform admin to check your access.';
   if(c==='resource_exhausted')return 'Too many changes at once. Wait a few seconds and try again.';if(c==='revoked')return 'Your access to this page changed. Reload the page.';
   return 'Could not save: '+((e&&e.message)||c||'unknown error')}
 async function setCfg(name,data,log){await dbSet('config',name,{...data,updatedAt:nowISO(),updatedBy:S.me.id});if(log)audit('platform',log,'config',{id:name,ref:name})}
-function nextScenId(){let mx=0;const sc=v=>{const m=/^RSID-(\d+)$/.exec(v||'');if(m)mx=Math.max(mx,+m[1])};D.rscen.forEach(r=>{sc(r.ref);sc(r.oldRefId)});D.isscen.forEach(r=>{sc(r.rsid);sc(r.oldRsid)});return 'RSID-'+String(mx+1).padStart(3,'0')}
+function nextScenId(){let mx=0;const sc=v=>{const m=/^RSID-(\d+)$/.exec(v||'');if(m)mx=Math.max(mx,+m[1])};D.rscen.forEach(r=>{sc(r.ref);sc(r.oldRefId)});D.isscen.forEach(r=>{sc(r.rsid);sc(r.oldRsid)});RES.forEach(sc);return issue('RSID-'+String(mx+1).padStart(3,'0'),'RSID-','',3)}
 function nextRef(k,pfx,extra=[],w=3){pfx=pfx||C[k].pfx;let mx=0;const re=new RegExp('^'+pfx.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'-(\\d+)$');
   const scan=v=>{const m=re.exec(v||'');if(m)mx=Math.max(mx,+m[1])};
   [k,...extra].forEach(kk=>(D[kk]||[]).forEach(r=>{scan(r.ref);scan(r.oldRefId);if(r.milestones)r.milestones.forEach(m=>scan(m.ref))}));
-  return pfx+'-'+String(mx+1).padStart(w,'0')}
+  RES.forEach(scan);return issue(pfx+'-'+String(mx+1).padStart(w,'0'),pfx+'-','',w)}
 async function saveRec(k,rec,o={}){const c=C[k];const isNew=!rec.id||!IX[k][rec.id];const r={...rec};
   if(!r.id)r.id=newId();
   if(isNew&&k==='isscen'&&!r.rsid){r.rsid=nextScenId()}if(k==='isscen'&&r.rsid)r.ref=r.rsid;if(isNew&&k==='rscen'&&!r.ref)r.ref=nextScenId();
   if(isNew&&k==='risks'&&!r.cycle&&typeof rskCycles==='function'&&rskCycles().length)r.cycle=r.isCycle||isSet().currentCycle;
   if(isNew){r.createdAt=r.createdAt||nowISO();r.createdBy=r.createdBy||S.me.id;if(!r.ref&&(o.pfx||c.pfx||c.refFn))r.ref=o.pfx?nextRef(k,o.pfx,o.extra||[]):(c.refFn?c.refFn(r):nextRef(k))}
+  const cl=claimRefs(k,r,rec);if(cl)await cl;
   r.updatedAt=nowISO();r.updatedBy=S.me.id;
-  await (o.put||dbSet)(k,r.id,r);
+  const sent=strOf(r);const sv=await (o.put||dbSet)(k,r.id,r);if(sv)for(const f of Object.keys(sv))r[f]=sv[f];if(sv)for(const f of Object.keys(r))if(!(f in sv))delete r[f];if(IX[k][r.id])r[BASE]=IX[k][r.id][BASE];r[SENT]=sent;
   if(!o.silent)audit(o.area||c.mod||'platform',o.action||(isNew?'created':'updated'),k,r,o.detail);
   return r}
 async function delRec(k,id,o={}){const r=IX[k][id];if(!r)return;await dbDel(k,id);
@@ -510,8 +726,8 @@ const isOverdue=(due,done)=>!!due&&!done&&String(due).slice(0,10)<today();
 /* ===================== toast & dialogs ===================== */
 function toast(msg,cls=''){const box=$('#toast');while(box.children.length>=3)box.firstChild.remove();const t=document.createElement('div');t.className=cls;t.textContent=msg;$('#toast').appendChild(t);setTimeout(()=>t.remove(),cls==='bad'?6500:3200)}
 let MODAL=null;
-function modal(o){const m0=$('#modal');const m=m0.cloneNode(false);m0.replaceWith(m);/* fresh node per open: drops input/change listeners left by earlier forms (they hid fields in later forms) */MODAL=o;m.innerHTML=`<div class="sheet ${o.size||''}" role="dialog" aria-modal="true"><div class="mh"><h2>${esc(o.title)}</h2><button class="btn ghost sm" onclick="closeModal()" aria-label="Close">✕</button></div><div class="mb">${o.body}</div><div class="mf"><span class="err" id="merr"></span>${o.foot||''}</div></div>`;m.style.display='flex';if(o.onOpen)o.onOpen(m);const f=m.querySelector('input:not([type=checkbox]):not([type=file]),textarea,select');if(f&&!o.noFocus)setTimeout(()=>f.focus(),30)}
-function closeModal(){$('#modal').style.display='none';$('#modal').innerHTML='';const o=MODAL;MODAL=null;if(o&&o.onClose)o.onClose()}
+function modal(o){const m0=$('#modal');const m=m0.cloneNode(false);m0.replaceWith(m);/* fresh node per open: drops input/change listeners left by earlier forms (they hid fields in later forms) */o.sc=modalScope();MODAL=o;m.innerHTML=`<div class="sheet ${o.size||''}" role="dialog" aria-modal="true"><div class="mh"><h2>${esc(o.title)}</h2><button class="btn ghost sm" onclick="closeModal()" aria-label="Close">✕</button></div><div class="mb">${o.body}</div><div class="mf"><span class="err" id="merr"></span>${o.foot||''}</div></div>`;m.style.display='flex';if(o.onOpen)o.onOpen(m);const f=m.querySelector('input:not([type=checkbox]):not([type=file]),textarea,select');if(f&&!o.noFocus)setTimeout(()=>f.focus(),30)}
+function closeModal(){$('#modal').style.display='none';$('#modal').innerHTML='';const o=MODAL;MODAL=null;if(o&&o.sc)LSC={sc:o.sc,t:Date.now()};if(o&&o.onClose)o.onClose()}
 const merr=t=>{const e=$('#merr');if(e)e.textContent=t||''};
 function ask(title,msg,o={}){return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;closeModal();res(v)};
   modal({title,size:'narrow',body:`<div style="white-space:pre-wrap">${o.html?msg:esc(msg)}</div>${o.word?`<div class="fl" style="margin-top:12px"><label>Type <b>${esc(o.word)}</b> to confirm</label><input id="askw" autocomplete="off"></div>`:''}`,
@@ -667,13 +883,13 @@ const SCHEMA={};const FORMTITLE={};const FORMWIRE={};
 function schemaFor(k,rec){const s=SCHEMA[k];return typeof s==='function'?s(rec||{}):(s||[])}
 function editRec(k,id,preset={},o={}){const old=id?R(k,id):null;const rec=old?clone(old):{...preset};const fields=o.fields||schemaFor(k,rec);
   const t=o.title||(old?'Edit '+(FORMTITLE[k]?FORMTITLE[k](rec):C[k].name.toLowerCase())+(old.ref?' '+old.ref:''):'New '+(FORMTITLE[k]?FORMTITLE[k](rec):C[k].name.toLowerCase()));
-  modal({title:t,size:o.size||(fields.length>14?'wide':''),body:(o.intro||'')+formBody(fields,rec),foot:`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn p" id="fsave">${esc(o.saveLabel||'Save')}</button>`,
+  modal({title:t,rec:old?{k,id}:null,size:o.size||(fields.length>14?'wide':''),body:(o.intro||'')+formBody(fields,rec),foot:`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn p" id="fsave">${esc(o.saveLabel||'Save')}</button>`,
     onOpen:m=>{msWire(m);wireShow(fields,rec);if(FORMWIRE[k])FORMWIRE[k](m,rec);if(o.onOpen)o.onOpen(m,rec);$('#fsave').onclick=async()=>{let r=collect(fields,rec);const err=validate(fields,r);if(err)return merr(err);
       try{if(o.before){const x=await o.before(r,old);if(typeof x==='string')return merr(x);if(x&&typeof x==='object')r=x}
         if(HOOK.beforeSave[k]){const x=await HOOK.beforeSave[k](r,old);if(typeof x==='string')return merr(x);if(x&&typeof x==='object')r=x}
         $('#fsave').disabled=true;const saved=await saveRec(k,r,{action:o.action,area:o.area});closeModal();toast((old?'Saved ':'Created ')+(saved.ref||C[k].name.toLowerCase()));
         if(HOOK.afterSave[k])await HOOK.afterSave[k](saved,old);if(o.after)await o.after(saved,old);if(!old&&o.open!==false)openRec(k,saved.id)}catch(e){console.error(e);$('#fsave')&&($('#fsave').disabled=false);merr(typeof e==='string'?e:errMsg(e))}}}})}
-async function confirmDelete(k,id,extra=''){const r=R(k,id);if(!r)return;if(k==='staff'){const n=raFind(id).length;if(n)extra=r.name+' is still named in '+plural(n,'place')+'. Cancel and use Reassign records first, or those entries will show no owner.'}const ok=await ask('Delete '+(r.ref||C[k].name.toLowerCase())+'?',(extra?extra+'\n\n':'')+'Its links, attachments and comments are removed too. This cannot be undone except by restoring a backup.',{danger:1,ok:'Delete'});if(!ok)return;
+async function confirmDelete(k,id,extra=''){const r=R(k,id);if(!r)return;if(k==='staff'){const n=raFind(id).length;if(n)extra=r.name+' is still named in '+plural(n,'place')+'. Cancel and use Reassign records first, or those entries will show no owner.'}const seen=r[BASE]&&r[BASE].s;const ok=await ask('Delete '+(r.ref||C[k].name.toLowerCase())+'?',(extra?extra+'\n\n':'')+'Its links, attachments and comments are removed too. This cannot be undone except by restoring a backup.',{danger:1,ok:'Delete'});if(!ok||!await deleteOk(k,id,seen))return;
   try{await delRec(k,id);closeDrawer();toast('Deleted '+(r.ref||''))}catch(e){}}
 
 /* ===================== list engine ===================== */
@@ -701,7 +917,7 @@ let DR=null;const DETAIL={};const DACTS={};
 function openRec(k,id){if(!R(k,id)){toast('That record no longer exists.','bad');return}DR={k,id};renderDrawer();$('#drawer').classList.add('open');$('#scrim').style.display='block'}
 function closeDrawer(silent){DR=null;$('#drawer').classList.remove('open');if(!document.body.classList.contains('nav-open'))$('#scrim').style.display='none'}
 function renderDrawer(refresh){if(!DR)return;const {k,id}=DR;const r=R(k,id);const el=$('#drawer');if(!r){if(refresh){closeDrawer();}return}
-  const body=$('.db',el);const st=refresh&&body?body.scrollTop:0;
+  const body=$('.db',el);const st=refresh&&body?body.scrollTop:0;const n0=refresh&&$('#newcmt');const cm0=n0&&n0.value?{v:n0.value,f:document.activeElement===n0,a:n0.selectionStart,b:n0.selectionEnd}:null;
   const c=C[k];const mod=MODS[k==='laws'?srcKindMod(r):k==='obligations'?oblKindMod(R('laws',r.law)):c.mod]||MODS[c.mod];let acts='';
   try{acts=(DACTS[k]?DACTS[k](r):'')}catch(e){console.error(e)}
   const canEd=recEditable(k,r);const canDel=recDeletable(k,r);
@@ -709,8 +925,8 @@ function renderDrawer(refresh){if(!DR)return;const {k,id}=DR;const r=R(k,id);con
   if(canDel)acts+=btn('Delete',`confirmDelete(${js(k)},${js(id)})`,{cls:'d'});
   let html='';try{html=DETAIL[k]?DETAIL[k](r):detailDefault(k,r)}catch(e){console.error(e);html=banner('bad',esc(e.message))}
   html+=commonPanels(k,r);
-  el.innerHTML=`<div class="dh"><div class="tt"><div class="crumb sm mut">${esc((mod?mod.name+' · ':'')+(FORMTITLE[k]?FORMTITLE[k](r):c.name))}</div><h2>${r.ref?'<span class="ref" style="font-size:14px">'+esc(r.ref)+'</span> ':''}${esc(c.title(r)||'(untitled)')}</h2></div><button class="btn ghost" onclick="closeDrawer()" aria-label="Close">✕</button></div><div class="dacts">${acts}</div><div class="db">${html}</div>`;
-  if(refresh)$('.db',el).scrollTop=st}
+  el.innerHTML=`<div class="dh"><div class="tt"><div class="crumb sm mut">${esc((mod?mod.name+' · ':'')+(FORMTITLE[k]?FORMTITLE[k](r):c.name)+(r.oldRefId&&r.oldRefId!==r.ref?' · earlier number '+r.oldRefId:''))}</div><h2>${r.ref?'<span class="ref" style="font-size:14px">'+esc(r.ref)+'</span> ':''}${esc(c.title(r)||'(untitled)')}</h2></div><button class="btn ghost" onclick="closeDrawer()" aria-label="Close">✕</button></div><div class="dacts">${acts}</div><div class="db">${html}</div>`;
+  if(refresh)$('.db',el).scrollTop=st;if(cm0&&$('#newcmt')){const n=$('#newcmt');n.value=cm0.v;if(cm0.f){n.focus();n.setSelectionRange(cm0.a,cm0.b)}}}
 function recEditable(k,r){const c=C[k];if(S.ro)return false;if(c.master||MASTER_COLS.includes(k))return canEditMaster()||(k==='sites'&&canW('fac','edit'));const m=c.mod;if(!m||!MODS[m])return isAdmin();if(k==='ctests')return canW('ctl','test')&&tEditable(r);
   if(k==='laws'||k==='obligations'){const sk=k==='laws'?srcKindMod(r):oblKindMod(R('laws',r.law));return canW(sk,'edit')}
   if(['risks','rscen','kris'].includes(k))return canW(riskModFor(r),'edit');return canW(m,'edit')&&inScope(m,r)}
@@ -750,7 +966,7 @@ function commonPanels(k,r){if(['config','members','presence','audit'].includes(k
   if(hist.length||rh.length){h+=`<div class="dsec">History</div><div class="blk list1 sm">`+(rh.length?rh.map(x=>`<div><span class="mut">${esc(fmtDT(x.at))}</span> ${esc(who(x.by))}: ${esc(x.what||x.action||'')}${x.note?' — '+esc(x.note):''}</div>`).join(''):hist.map(a=>`<div><span class="mut">${esc(fmtDT(a.at))}</span> ${esc(who(a.by))}: ${esc(a.action)}${a.detail?' — '+esc(a.detail):''}</div>`).join(''))+'</div>'}
   return h}
 const histPush=(r,what,note)=>{r.history=[...arr(r.history),{at:nowISO(),by:S.me.id,what,note:note||''}].slice(-60);return r};
-async function addComment(k,id){const t=$('#newcmt').value.trim();if(!t)return;await saveRec('comments',{col:k,rid:id,text:t,by:S.me.id,at:nowISO()},{silent:1});audit(C[k].mod,'commented',k,R(k,id))}
+async function addComment(k,id){const t=$('#newcmt').value.trim();if(!t)return;$('#newcmt').value='';try{await saveRec('comments',{col:k,rid:id,text:t,by:S.me.id,at:nowISO()},{silent:1})}catch(e){if($('#newcmt'))$('#newcmt').value=t;return}audit(C[k].mod,'commented',k,R(k,id))}
 async function unlink(id){await dbDel('links',id)}
 function linkDialog(k,id){const keys=LINKABLE().sort(by(x=>C[x].name));
   modal({title:'Link a record',body:`<div class="fg"><div class="fl"><label>Record type</label><select id="lk_c">${keys.map(x=>`<option value="${x}">${esc(C[x].name)}</option>`).join('')}</select></div><div class="fl"><label>Note (optional)</label><input id="lk_n"></div><div class="fl full"><label>Record</label><div id="lk_box"></div></div></div>`,
@@ -1815,8 +2031,8 @@ function vRiskAssess(mid,dom,inDom){if(mid==='csrm')return vIsAssess();const id=
   const q=ui(id).q.toLowerCase();for(const r0 of rows.filter(r=>!q||(r.ref+r.name).toLowerCase().includes(q)).slice(0,300)){const b=RA_BUF[r0.id]||{};const r={...r0,...b};
     h+=`<tr style="${RA_BUF[r0.id]?'background:var(--amb-soft)':''}"><td><a href="javascript:void 0" onclick="openRec('risks',${js(r.id)})" class="ref">${esc(r.ref)}</a> ${esc(trunc(r.name,70))}</td><td>${sel(r.id,'L',r.L,lOpts())}</td><td>${sel(r.id,'I',r.I,iOpts())}</td><td>${scorePill(inhS(r))}</td><td>${sel(r.id,'rL',r.rL,lOpts())}</td><td>${sel(r.id,'rI',r.rI,iOpts())}</td><td>${scorePill(resS(r))}</td><td class="mono">${appetiteOf(r)}</td><td><select class="inp" ${ed?'':'disabled'} onchange="raSet(${js(r.id)},'treatment',this.value)"><option></option>${TREATS.map(t=>`<option ${t===r.treatment?'selected':''}>${t}</option>`).join('')}</select></td></tr>`}
   h+='</tbody></table></div>'+(rows.length?'':empty('No open risks in this module'))+'</div></div>';return h}
-function raSet(id,k,v){RA_BUF[id]={...(RA_BUF[id]||{}),[k]:v===''?'':(k==='treatment'?v:+v)};render()}
-async function raSave(){const ids=Object.keys(RA_BUF);for(const id of ids){const r=R('risks',id);if(!r)continue;let n={...r,...RA_BUF[id]};n=HOOK.beforeSave.risks(n,r);await saveRec('risks',n,{silent:1})}audit('rsk','risks scored','risks',null,ids.length+' risks');ids.forEach(k=>delete RA_BUF[k]);toast('Saved '+plural(ids.length,'risk'))}
+function raSet(id,k,v){RA_BUF[id]={...(RA_BUF[id]||baseTag('risks',id)),[k]:v===''?'':(k==='treatment'?v:+v)};render()}
+async function raSave(){const ids=Object.keys(RA_BUF);for(const id of ids){const r=R('risks',id);if(!r)continue;let n={...r,...RA_BUF[id]};n=HOOK.beforeSave.risks(n,r);try{await saveRec('risks',n,{silent:1})}catch(e){if(!e||e.code!=='stale')throw e}}audit('rsk','risks scored','risks',null,ids.length+' risks');ids.forEach(k=>delete RA_BUF[k]);toast('Saved '+plural(ids.length,'risk'))}
 function vTreatment(mid,dom,inDom){const id=mid+'-tp';const plans=rskPlans().filter(p=>!dom||arr(p.risks).some(r=>{const x=R('risks',r);return x&&inDom(x)})||(!arr(p.risks).length&&mid==='rsk'));
   const need=D.risks.filter(r=>inDom(r)&&needsPlan(r));const open=plans.filter(p=>!['Closed','Cancelled'].includes(p.status));const acts=open.flatMap(p=>arr(p.milestones));const odA=acts.filter(a=>a.status!=='Done'&&isOverdue(a.due)).length;
   const old=plans.filter(p=>!/^RTP-/.test(p.ref||'')||arr(p.milestones).some(m=>!/^ACT-/.test(m.ref||'')));
@@ -1982,9 +2198,9 @@ function vIsAssess(){const id='csrm-ra';const u=ui(id);u.stage=u.stage||'i';u.sh
   for(const r0 of shown){const r={...r0,...(IAE[r0.id]||{})};const s=D.isscen.find(x=>x.rsid===r.rsid)||{};h+=`<tr style="${IAE[r.id]?'background:var(--amb-soft)':''}"><td><a href="javascript:void 0" class="ref" onclick="openRec('isrows',${js(r.id)})">${esc((R('risks',r.riskRef)||{}).ref||r.rsid)}</a></td><td class="sm" style="min-width:200px">${esc(agName(r.agroup)||r.unit||'')} · ${esc(trunc(s.scenario||s.threat||r.rsid,70))}</td>${IS_AREAS.map(a=>`<td>${sel(r,st+'_'+a)}</td>`).join('')}<td>${sel(r,st+'_L')}</td><td>${isPill(isScore(r,st))}</td>${st==='c'?`<td class="sm">${arr(r.controls).map(x=>`<span class="ref" title="${esc((R('controls',x)||{}).name||'')}">${esc((R('controls',x)||{}).ref||'')}</span>`).join(' ')||(r.controlsText?esc(trunc(r.controlsText,60)):'<span class="faint">—</span>')} <a href="javascript:void 0" class="xs" onclick="openRec('isrows',${js(r.id)})">edit</a></td>`:''}${st==='r'?`<td><select class="inp" ${ed?'':'disabled'} onchange="iaeSet(${js(r.id)},'accepted',this.value)"><option></option>${['Yes','No'].map(x=>`<option ${x===r.accepted?'selected':''}>${x}</option>`).join('')}</select></td>`:''}</tr>`}
   h+='</tbody></table></div>'+(shown.length?'':empty('Nothing to score here','Change the filter to see more rows.'))+`</div></div><div class="bar sm"><span class="mut">${rows.length} rows · page ${pg+1} of ${Math.max(1,Math.ceil(rows.length/per))}</span>${pg>0?btn('◀ Previous',`ui('${id}').page=${pg-1};render()`,{cls:'sm'}):''}${(pg+1)*per<rows.length?btn('Next ▶',`ui('${id}').page=${pg+1};render()`,{cls:'sm'}):''}</div>`;
   AFTER.push(()=>{U.__iaeShown=shown.map(r=>r.id)});return h}
-function iaeSet(id,k,v){IAE[id]={...(IAE[id]||{}),[k]:k==='controlsText'||k==='accepted'?v:(v===''?'':+v)};render()}
-function iaeCopy(){const st=ui('csrm-ra').stage;const from=st==='c'?'i':'c';for(const id of U.__iaeShown||[]){const r=R('isrows',id);if(!r)continue;const p={...(IAE[id]||{})};let any=false;for(const a of [...IS_AREAS,'L']){const v=r[from+'_'+a];if(v!==''&&v!=null){p[st+'_'+a]=v;any=true}}if(any)IAE[id]=p}render()}
-async function iaeSave(){const ids=Object.keys(IAE);toast('Saving '+plural(ids.length,'row')+'…');for(const id of ids){const r=R('isrows',id);if(!r)continue;const n={...r,...IAE[id]};await saveRec('isrows',n,{silent:1});await isSyncRisk(n)}audit('csrm','IS risks scored','isrows',null,ids.length+' rows');ids.forEach(k=>delete IAE[k]);toast('Saved')}
+function iaeSet(id,k,v){IAE[id]={...(IAE[id]||baseTag('isrows',id)),[k]:k==='controlsText'||k==='accepted'?v:(v===''?'':+v)};render()}
+function iaeCopy(){const st=ui('csrm-ra').stage;const from=st==='c'?'i':'c';for(const id of U.__iaeShown||[]){const r=R('isrows',id);if(!r)continue;const p={...(IAE[id]||baseTag('isrows',id))};let any=false;for(const a of [...IS_AREAS,'L']){const v=r[from+'_'+a];if(v!==''&&v!=null){p[st+'_'+a]=v;any=true}}if(any)IAE[id]=p}render()}
+async function iaeSave(){const ids=Object.keys(IAE);toast('Saving '+plural(ids.length,'row')+'…');for(const id of ids){const r=R('isrows',id);if(!r)continue;const n={...r,...IAE[id]};try{await isSyncRisk(await saveRec('isrows',n,{silent:1}))}catch(e){if(!e||e.code!=='stale')throw e}}audit('csrm','IS risks scored','isrows',null,ids.length+' rows');ids.forEach(k=>delete IAE[k]);toast('Saved')}
 SCHEMA.isscen=()=>{const s=isSet();const na=[['N/A','N/A']];return [F('scenario','Scenario','area',null,{req:1}),F('threatId','Threat ID','pick',()=>s.threats.map(t=>[t.id,t.id+' · '+t.threat])),F('threat','Threat wording'),F('origin','Origin','pick',rr=>originOpts((rr||{}).threatId),{help:'Only the origins ticked for the selected threat are offered.'}),F('vulnId','Vulnerability ID','pick',()=>s.vulns.map(v=>[v.id,v.id+' · '+v.vuln])),F('vuln','Vulnerability wording'),F('category','Category'),F('source','Risk source','pick',()=>s.sources.map(x=>[x.name,x.name])),F('objective','Target objective','pick',()=>na.concat(s.objList.map(x=>[x.name,x.name]))),F('des','Desired end state (DES)','pick',()=>na.concat(s.desList.map(x=>[x.name,x.name]))),F('cia','CIA','multi',['C','I','A']),F('consequence','Consequence','area'),F('status','Status','sel',['Active','Retired'],{def:'Active'})]};
 C.isscen.title=r=>(r.rsid?r.rsid+' · ':'')+trunc(r.scenario||r.threat||'',80);
 FORMTITLE.isscen=()=>'Risk scenario';
@@ -2066,9 +2282,9 @@ C.findings.title=r=>r.title||'';
 FORMTITLE.findings=r=>rtypeName(r).toLowerCase();
 function planRefFor(rec){if(rec.rtype==='POA&M'&&rec.source==='Risk treatment')return nextRef('findings','RTP',['actions']);
   if(rec.rtype==='CAPA')return nextRef('findings','CPR',['actions']);
-  if(rec.rtype==='POA&M'&&rec.parentFinding){const p=R('findings',rec.parentFinding);if(p&&p.ref){const sib=D.findings.filter(f=>f.rtype==='POA&M'&&f.parentFinding===p.id).length;return sib?p.ref+'-'+(sib+1):p.ref}}
+  if(rec.rtype==='POA&M'&&rec.parentFinding){const p=R('findings',rec.parentFinding);if(p&&p.ref){const sib=D.findings.filter(f=>f.rtype==='POA&M'&&f.parentFinding===p.id&&f.id!==rec.id);if(!sib.length)return p.ref;let n=sib.length+1;while(RES.has(p.ref+'-'+n)||sib.some(f=>f.ref===p.ref+'-'+n))n++;return issue(p.ref+'-'+n,p.ref+'-','',1)}}
   return nextRef('findings','FND',['actions'])}
-function assignActRefs(p){let n=+(nextRef('findings','ACT',['actions']).split('-')[1]);p.milestones=arr(p.milestones).map(m=>{if(m.ref&&/^ACT-/.test(m.ref))return m;const r={...m,ref:'ACT-'+String(n).padStart(3,'0')};n++;return r});return p}
+function assignActRefs(p){let n=+(nextRef('findings','ACT',['actions']).split('-')[1]);p.milestones=arr(p.milestones).map(m=>{if(m.ref&&/^ACT-/.test(m.ref))return m;const r={...m,ref:issue('ACT-'+String(n).padStart(3,'0'),'ACT-','',3)};n++;return r});return p}
 async function createFinding(data,o={}){const rec={rtype:'Finding',status:'Open',severity:'Medium',...data};if(!rec.due&&rec.severity)rec.due=addD(today(),SEV_DAYS[rec.severity]||60);
   rec.ref=o.pfx==='RTP'?nextRef('findings','RTP',['actions']):planRefFor(rec);if(rec.rtype==='POA&M')assignActRefs(rec);histPush(rec,'raised',rec.source||'');
   return saveRec('findings',rec,{action:'raised '+rtypeName(rec).toLowerCase(),area:rec.rtype==='POA&M'?'poa':'fnd',detail:rec.source})}
@@ -2279,8 +2495,8 @@ function astSet(){const s=CFG('ast');return {pattern:s.pattern||'DA-{SEQ:3}',yea
 const astType=n=>astSet().types.find(t=>t.name===n);
 function fmtNo(pattern,rec,seq){const t=astType(rec.type)||{};const y=String(new Date().getFullYear());const unit=D.units.find(u=>u.name===rec.unit);
   return pattern.replace(/\{CODE\}/g,t.code||'OTH').replace(/\{CLASS\}/g,(t.cls||'Other').slice(0,3).toUpperCase()).replace(/\{YYYY\}/g,y).replace(/\{YY\}/g,y.slice(2)).replace(/\{DEPT\}/g,(rec.doc&&unit&&unit.docCode)||(unit&&unit.code)||(rec.unit||'GEN').slice(0,3).toUpperCase()).replace(/\{SEQ:(\d+)\}/g,(m,n)=>String(seq).padStart(+n,'0')).replace(/\{SEQ\}/g,String(seq))}
-function nextNo(pattern,rec,existing,startAt){const probe=fmtNo(pattern.replace(/\{SEQ:\d+\}/g,'{SEQ}'),rec,'\u0000');const parts=probe.split('\u0000');if(parts.length<2)return fmtNo(pattern,rec,1);const re=new RegExp('^'+parts[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)'+parts[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$');
-  let mx=0;existing.forEach(v=>{const m=re.exec(v||'');if(m)mx=Math.max(mx,+m[1])});return fmtNo(pattern,rec,Math.max(mx+1,+startAt||1))}
+function nextNo(pattern,rec,existing,startAt){existing=[...existing,...RES];const probe=fmtNo(pattern.replace(/\{SEQ:\d+\}/g,'{SEQ}'),rec,'\u0000');const parts=probe.split('\u0000');if(parts.length<2)return fmtNo(pattern,rec,1);const re=new RegExp('^'+parts[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)'+parts[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$');
+  let mx=0;existing.forEach(v=>{const m=re.exec(v||'');if(m)mx=Math.max(mx,+m[1])});const no=fmtNo(pattern,rec,Math.max(mx+1,+startAt||1));return parts.length===2?issue(no,parts[0],parts[1],+(/\{SEQ:(\d+)\}/.exec(pattern)||[0,1])[1]):no}
 C.systems.refFn=r=>{const s=astSet();const t=astType(r.type)||{};return nextNo(t.pattern||s.pattern,r,D.systems.flatMap(x=>[x.ref,x.oldRefId]),t.startAt)};
 const isDeviceType=r=>{const t=astType(r.type);return (t&&t.device)||!!(r.assetTag||r.serial||r.eol)};
 SCHEMA.systems=r=>[F('name','Asset name','t',null,{req:1,full:1}),F('ref','Asset number','t',null,{help:'Leave blank to number it from the type\'s format.'}),F('type','Asset type','sel',()=>astSet().types.map(t=>t.name)),F('agroupsRo','Asset groups','ro',r=>{const g=r&&r.id?agOfAsset(r):[];return g.length?g.map(x=>esc(x.name)).join(', '):'<span class="mut">None. Add assets to groups under Asset Management → Asset groups.</span>'}),F('status','Status','sel',AST_STATUS,{def:'Active'}),F('criticality','Criticality','sel',CRIT),F('description','Description','area'),
@@ -2532,7 +2748,7 @@ function vRopaRegister(){const s=ropaSet();PAGE.acts=(can('ropa','export')?btn('
   h+=`<div class="card"><div class="hd"><h3>Record of processing activities · GDPR Art. 30 / PDPA s.39</h3></div><div class="bd flush"><div class="tw"><table class="t"><thead><tr>${ROPA_COLS.map(c=>`<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${D.activities.map(a=>'<tr>'+ROPA_COLS.map(c=>`<td class="sm" style="min-width:${c[0].length>12?160:70}px">${esc(c[1](a))}</td>`).join('')+'</tr>').join('')}</tbody></table></div>${D.activities.length?'':empty('No activities')}</div></div>`;return h}
 function ropaCsv(){const s=ropaSet();const head=[['Record of processing activities'],['Controller',s.controller],['Registration no.',s.regNo],['Address',s.address],['DPO',s.dpoName+' '+s.dpoContact],['Generated',fmtDT(nowISO())],[]];download('ROPA-'+today()+'.csv','﻿'+head.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'+toCSV(ROPA_COLS.map(c=>c[0]),D.activities.map(a=>ROPA_COLS.map(c=>c[1](a)))).slice(1),'text/csv')}
 function ropaBackup(){download('ropa-backup-'+today()+'.json',JSON.stringify({format:'grc-ropa',version:2,at:nowISO(),ropaSettings:CFG('ropa'),activities:D.activities,systems:D.systems,parties:D.parties,pdata:D.pdata},null,1),'application/json')}
-async function ropaRestore(inp){const f=inp.files[0];inp.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!['grc-ropa','ropa'].includes(j.format))return toast('This is not a ROPA backup file.','bad');if(!await ask('Restore ROPA backup?','Records with the same ID are overwritten; others are kept.'))return;let n=0;for(const k of ['activities','systems','parties','pdata'])for(const r of arr(j[k])){await dbSet(k,r.id,r);n++}if(j.ropaSettings)await setCfg('ropa',j.ropaSettings);audit('ropa','ROPA restored','activities',null,n+' records');toast('Restored '+n+' records')}catch(e){toast('Could not read the file.','bad')}}
+async function ropaRestore(inp){const f=inp.files[0];inp.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!['grc-ropa','ropa'].includes(j.format))return toast('This is not a ROPA backup file.','bad');if(!await ask('Restore ROPA backup?','Records with the same ID are overwritten; others are kept.'))return;let n=0;for(const k of ['activities','systems','parties','pdata'])for(const r of arr(j[k])){await dbSet(k,r.id,r,{force:1});n++}if(j.ropaSettings)await setCfg('ropa',j.ropaSettings);audit('ropa','ROPA restored','activities',null,n+' records');toast('Restored '+n+' records')}catch(e){toast('Could not read the file.','bad')}}
 function vRopaSettings(){const s=ropaSet();const f=[SEC('Controller'),F('controller','Controller name (blank = organisation name)'),F('regNo','Registration number'),F('address','Address','area'),F('email','Privacy contact email'),F('phone','Privacy contact phone'),F('dpoName','DPO name'),F('dpoContact','DPO contact'),F('representative','Representative'),F('laws','Applicable data protection laws','tags'),SEC('Numbering & review'),F('pfxPA','Activity prefix'),F('pfxDA','Data asset prefix'),F('pfxVR','Vendor prefix'),F('reviewMonths','Default review period (months)','num',null,{min:1})];
   PAGE.acts=canW('ropa','settings')?btn('Save settings','ropaSaveSet()',{cls:'p'}):'';const m=CFG('ropa');
   AFTER.push(()=>{$('#view').dataset.f='1'});return (!s.saved?banner('warn','<div class="grow">These values come from the older Organisation fields. Review them and save.</div>'):'')+`<div class="card"><div class="bd">${formBody(f,{...s,controller:m.controller||'',email:s.email})}</div></div>`}
@@ -3427,14 +3643,14 @@ ADMIN_FN.data=()=>{const total=sum(Object.keys(C),k=>D[k].length);const p=0;
   PAGE.acts=btn('Download full backup','backupAll()',{cls:'p'})+`<label class="btn">Restore from backup<input type="file" hidden accept=".json" onchange="restoreAll(this)"></label>`+btn('Clear data','clearData()',{cls:'d'});
   let h=kpis([kpi(total.toLocaleString(),'Records',{s:'Database limit 500 MB (Supabase free plan)'}),kpi(D.audit.length+(D.audit.length>=600?'+':''),'Activity log entries (latest)'),kpi(archivable().length,'Closed > 2 years (archivable)')]);
   if(p>=60)h+=banner('warn',`<div class="grow">Usage has passed 60%. Run the archive to remove records closed more than 2 years ago.</div>${btn('Archive run','archiveRun()',{cls:'sm'})}`);
-  h+=card('Records by collection',`<div class="tw"><table class="t"><thead><tr><th>Collection</th><th>Path</th><th class="n">Records</th></tr></thead><tbody>${Object.keys(C).filter(k=>D[k].length).sort(by(k=>-D[k].length)).map(k=>`<tr><td>${esc(C[k].name)}</td><td class="mono xs">${esc(C[k].path)}</td><td class="n">${D[k].length}</td></tr>`).join('')}</tbody></table></div>`,{flush:1});
+  h+=dupCard();h+=card('Records by collection',`<div class="tw"><table class="t"><thead><tr><th>Collection</th><th>Path</th><th class="n">Records</th></tr></thead><tbody>${Object.keys(C).filter(k=>D[k].length).sort(by(k=>-D[k].length)).map(k=>`<tr><td>${esc(C[k].name)}</td><td class="mono xs">${esc(C[k].path)}</td><td class="n">${D[k].length}</td></tr>`).join('')}</tbody></table></div>`,{flush:1});
   h+=card('Archiving approach',`<ul class="sm" style="margin:0;padding-left:18px;line-height:1.7"><li>Download a full backup every year and keep it with your records.</li><li>Archive records closed more than 2 years ago: findings, data subject requests, incidents, document requests, vendor assessments, exercises, debriefed crises and compliance actions. The archive downloads first; records are removed only if the download succeeds.</li><li>Vulnerability scans are stored as summaries, not files.</li><li>Run the archive when usage passes 60%.</li></ul>`,{acts:btn('Archive run','archiveRun()',{cls:'sm'})});
   h+=card('Files',`<p class="sm" style="margin-top:0">New uploads go to <b>${esc(FS_PROV[fsProv()].name)}</b>${fsProv()!=='default'&&!fsRemote()?' in production (this dev copy uses platform storage)':''}. Change it in <a href="#adm-integrations">Integrations</a>.</p><div id="asset-usage" class="sm mut">Checking file storage…</div>`);AFTER.push(async()=>{const a=await fsAssets();const el=$('#asset-usage');if(!el)return;if(!a){el.textContent='File storage is not available to you here.';return}try{const r=await a.list();el.textContent=`${r.usage.files} files · ${(r.usage.bytes/1048576).toFixed(1)} MB of ${(r.usage.maxBytes/1048576).toFixed(0)} MB`}catch(e){el.textContent='Could not read file storage.'}});return h};
 async function backupAll(){toast('Preparing backup…');const out={format:'grc-platform',version:1,at:nowISO(),org:CFG('org').name||'',collections:{}};for(const k of DATA_KEYS())out.collections[k]={path:C[k].path,records:D[k]};out.collections.audit={path:'audit',records:await fullLog()};
   const ok=await download('grc-platform-backup-'+today()+'.json',JSON.stringify(out),'application/json');if(ok)audit('platform','backup downloaded',null,null,sum(Object.values(out.collections),c=>c.records.length)+' records');return ok}
 async function restoreAll(inp){const f=inp.files[0];inp.value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){return toast('This is not a valid JSON file.','bad')}if(j.format!=='grc-platform')return toast('This is not a grc-platform backup.','bad');
   const cols=Object.entries(j.collections||{}).filter(([k])=>C[k]);const n=sum(cols,([k,v])=>arr(v.records||v).length);if(!await ask('Restore backup?',`${n} records from ${fmtDT(j.at)}. Records with the same ID are overwritten; others are kept.`,{ok:'Restore'}))return;
-  let i=0;for(const [k,v] of cols)for(const r of arr(v.records||v)){if(!r.id)continue;await dbSet(k,r.id,r);i++;if(i%100===0)toast('Restored '+i+' of '+n)}audit('platform','backup restored',null,null,i+' records');toast('Restored '+i+' records')}
+  let i=0;for(const [k,v] of cols)for(const r of arr(v.records||v)){if(!r.id)continue;await dbSet(k,r.id,r,{force:1});i++;if(i%100===0)toast('Restored '+i+' of '+n)}audit('platform','backup restored',null,null,i+' records');toast('Restored '+i+' records')}
 const ARCH=[['findings',r=>!fOpen(r)],['dsars',r=>r.status==='Closed'],['incidents',r=>r.status==='Closed'],['dreqs',r=>['Implemented','Rejected','Cancelled'].includes(r.status)],['tpa',r=>r.status==='Completed'],['exercises',()=>true],['crises',r=>r.status==='Debriefed'],['actions',r=>['Done','Cancelled'].includes(r.status)]];
 function archivable(){const out=[];for(const [k,f] of ARCH)for(const r of D[k])if(f(r)&&r.updatedAt&&dDiff(today(),r.updatedAt.slice(0,10))>730)out.push([k,r]);return out}
 async function archiveRun(){const a=archivable();if(!a.length)return toast('Nothing has been closed for more than 2 years.');if(!await ask('Archive '+plural(a.length,'record')+'?','An archive file downloads first. Records are removed only if the download succeeds.',{ok:'Download and archive'}))return;
@@ -3448,7 +3664,7 @@ const CLEAR_GROUPS=()=>[['Governance',[['Regulatory (laws, obligations, screenin
 function clearData(){const G=CLEAR_GROUPS();let i=0;const items=[];const body=G.map(([g,es])=>`<div class="secttl">${esc(g)}</div>`+es.map(e=>{const n=e[1]().length;items.push(e);return `<label style="display:flex;gap:8px;padding:3px 0" class="sm"><input type="checkbox" class="cd" data-i="${i++}" data-m="${e[2]?1:0}" ${n?'':'disabled'}> <span style="flex:1">${esc(e[0])}</span><span class="mono">${n}</span></label>`}).join('')).join('');
   modal({title:'Clear data',size:'wide',body:`<div class="bar">${btn('Select all',"$$('.cd:not(:disabled)').forEach(c=>c.checked=true);$('#modal').dispatchEvent(new Event('change'))",{cls:'sm'})}${btn('Clear selection',"$$('.cd').forEach(c=>c.checked=false);$('#modal').dispatchEvent(new Event('change'))",{cls:'sm'})}${btn('Download full backup first','backupAll()',{cls:'sm'})}</div>${body}<div id="cd_w"></div><div class="fl" style="margin-top:12px"><label>Type <b>DELETE</b> to confirm</label><input id="cd_t" class="inp" autocomplete="off"></div><div id="cd_p" class="sm" style="margin-top:6px"></div><p class="sm mut">Settings, users, roles and the activity log are kept. This cannot be undone except by restoring a backup.</p>`,
     foot:'<button class="btn" onclick="closeModal()">Cancel</button><button class="btn p d" id="cd_go" disabled>Delete</button>',onOpen:m=>{const upd=()=>{const sel=$$('.cd:checked');$('#cd_w').innerHTML=sel.some(c=>c.dataset.m==='1')?banner('warn','<div class="grow">Master data is selected. Links to it from other modules will show as missing.</div>'):'';$('#cd_go').disabled=!sel.length||$('#cd_t').value!=='DELETE'};m.addEventListener('change',upd);$('#cd_t').oninput=upd;
-      $('#cd_go').onclick=async()=>{const sel=$$('.cd:checked').map(c=>items[+c.dataset.i]);const recs=sel.flatMap(e=>e[1]());$('#cd_go').disabled=true;let n=0;for(const [k,r] of recs){try{await dbDel(k,r.id)}catch(e){}n++;if(n%25===0)$('#cd_p').textContent='Deleted '+n+' of '+recs.length}audit('platform','data cleared',null,null,sel.map(e=>e[0]).join('; ')+' — '+n+' records');closeModal();toast('Deleted '+n+' records')}}})}
+      $('#cd_go').onclick=async()=>{const sel=$$('.cd:checked').map(c=>items[+c.dataset.i]);const recs=sel.flatMap(e=>e[1]());$('#cd_go').disabled=true;let n=0;for(const [k,r] of recs){try{await dbDel(k,r.id)}catch(e){}n++;if(n%25===0)$('#cd_p').textContent='Deleted '+n+' of '+recs.length}audit('platform','data cleared',null,null,sel.map(e=>e[0]).join('; ')+' — '+n+' records');await resetNos();closeModal();toast('Deleted '+n+' records')}}})}
 
 /* ===================== Excel import, bulk reassign (R2) ===================== */
 /* ---------- bulk writer: paced, retried, undoable ---------- */
@@ -3456,7 +3672,7 @@ const BULK={on:false,done:0,total:0,label:''};
 /* a database refresh can arrive before the newest saves are in it; put those records back so the next automatic number does not repeat */
 const bulkKeep=(k,made)=>{for(const [id,r] of made)if(!IX[k][id])memSet(k,id,r)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function bulkPut(k,id,body){const prev=IX[k][id];const b=clean({...body});delete b.id;memSet(k,id,b);dirty();if(!S.db)return;
+async function bulkPut(k,id,body,o={}){if(!noCheck(k,id))return putRec(k,id,body,{...o,bulk:1});const prev=IX[k][id];const b=clean({...body});delete b.id;memSet(k,id,b);dirty();if(!S.db)return;
   for(let a=0;;a++){try{await S.db.collection(C[k].path).doc(id).set(b);return}
     catch(e){if(e&&['resource_exhausted','unavailable'].includes(e.code)&&a<7){await sleep(Math.min(8000,400*2**a));continue}
       if(prev)memSet(k,id,prev);else memDel(k,id);dirty();throw e}}}
@@ -3476,8 +3692,8 @@ const bulkBar=()=>card(BULK.label,`${prog(pct(BULK.done,BULK.total))}<div class=
 /* undo list: {k,id,old,at}; old = body before the change, null for a new record */
 async function bulkUndo(list,area,what){const kept=[];const jobs=[];
   for(const u of list.slice().reverse()){const cur=IX[u.k][u.id];if(!cur)continue;if(cur.updatedAt!==u.at||(!u.old&&!recDeletable(u.k,cur))){kept.push(cur.ref||C[u.k].title(cur));continue}
-    jobs.push({run:()=>u.old?bulkPut(u.k,u.id,u.old):bulkDel(u.k,u.id)})}
-  const r=await bulkRun('Undoing…',jobs);await bulkAudit(area,what+' undone','',null,(jobs.length-r.fails.length-r.left)+' records restored or removed').catch(()=>{});
+    jobs.push({run:()=>u.old?bulkPut(u.k,u.id,u.old,{base:u.sent}):bulkDel(u.k,u.id)})}
+  const r=await bulkRun('Undoing…',jobs);if(list.some(u=>!u.old))await resetNos();await bulkAudit(area,what+' undone','',null,(jobs.length-r.fails.length-r.left)+' records restored or removed').catch(()=>{});
   return {n:jobs.length-r.fails.length-r.left,kept,fails:r.fails.length+r.left}}
 
 /* ---------- registers that can be imported, in dependency order ---------- */
@@ -3627,7 +3843,7 @@ async function impCommit(){const s=IMPS;if(BULK.on||!s.rows)return;const sig=rs=
   const jobs=todo.map(r=>({r,run:async()=>{const k=r.g.k;try{let rec=r.rec;
       if(lost.size)for(const f of impFields(r.g)){const v=rec[f.k];if(Array.isArray(v))rec[f.k]=v.filter(x=>!lost.has(x));else if(lost.has(v))rec[f.k]=''}
       if(HOOK.beforeSave[k]){const x=HOOK.beforeSave[k](rec,r.old);if(typeof x==='string')throw x;if(x&&typeof x==='object')rec=x}
-      const mk=made[k]=made[k]||new Map();bulkKeep(k,mk);const sv=await saveRec(k,rec,{silent:1,put:(c,id,b)=>{mk.set(id,b);return bulkPut(c,id,b)}});undo.push({k,id:sv.id,old:r.old?clone(r.old):null,at:sv.updatedAt});ok.push(r);r.ref=sv.ref||'';
+      const mk=made[k]=made[k]||new Map();bulkKeep(k,mk);const sv=await saveRec(k,rec,{silent:1,put:(c,id,b)=>{mk.set(id,b);return bulkPut(c,id,b)}});undo.push({k,id:sv.id,old:r.old?clone(r.old):null,at:sv.updatedAt,sent:sv[SENT]});ok.push(r);r.ref=sv.ref||'';
       if(r.old)await bulkAudit(impArea(r.g),'updated by Excel import',k,sv,r.chg.map(x=>x[0]+': '+trunc(x[1]||'(empty)',40)+' → '+trunc(x[2],40)).join(' · ')).catch(()=>{})}
     catch(e){lost.add(r.id);if(made[k])made[k].delete(r.id);throw e}}}));
   const res=await bulkRun('Importing '+s.file,jobs);
@@ -3720,8 +3936,8 @@ async function raCommit(){const s=RAS;if(BULK.on||!s.sel||!s.sel.size||!R('staff
   if(!await ask('Reassign '+plural(items.length,'entry','entries')+'?',`From ${a} to ${b}. Each change is written to the activity log.`,{ok:'Reassign'}))return;
   const undo=[];let okN=0;const recs=Object.values(groupBy(items.filter(i=>i.k!=='route'),i=>i.k+'|'+i.r.id));
   const jobs=recs.map(g=>({g,n:g.length,run:async()=>{const {k}=g[0];const old=clone(R(k,g[0].r.id));if(!old)throw 'the record no longer exists';let n=raApply(old,g,from,to);const bl=raBlock(k,n,old);if(bl)throw bl;if(k==='dreqs'){const x=HOOK.beforeSave.dreqs(n,old);if(typeof x==='string')throw x;n=x}
-    const sv=await saveRec(k,n,{silent:1,put:bulkPut});undo.push({k,id:sv.id,old,at:sv.updatedAt});okN+=g.length;await bulkAudit(k==='laws'?srcKindMod(sv):C[k].mod==='org'?'platform':C[k].mod||'platform','reassigned',k,sv,g.map(i=>i.label).join(', ')+': '+a+' → '+b).catch(()=>{})}}));
-  const rts=items.filter(i=>i.k==='route');if(rts.length)jobs.push({g:rts,n:rts.length,run:async()=>{const old=clone(CFG('org'));const routing={...(old.routing||{})};for(const i of rts)routing[i.route]={...routing[i.route],staff:uniq(arr(routing[i.route].staff).map(x=>x===from?to:x))};const at=nowISO();await bulkPut('config','org',{...old,routing,updatedAt:at,updatedBy:S.me.id});undo.push({k:'config',id:'org',old,at});okN+=rts.length;await bulkAudit('platform','reassigned','config',null,'Alert recipient: '+a+' → '+b).catch(()=>{})}});
+    const sv=await saveRec(k,n,{silent:1,put:bulkPut});undo.push({k,id:sv.id,old,at:sv.updatedAt,sent:sv[SENT]});okN+=g.length;await bulkAudit(k==='laws'?srcKindMod(sv):C[k].mod==='org'?'platform':C[k].mod||'platform','reassigned',k,sv,g.map(i=>i.label).join(', ')+': '+a+' → '+b).catch(()=>{})}}));
+  const rts=items.filter(i=>i.k==='route');if(rts.length)jobs.push({g:rts,n:rts.length,run:async()=>{const old=clone(CFG('org'));const routing={...(old.routing||{})};for(const i of rts)routing[i.route]={...routing[i.route],staff:uniq(arr(routing[i.route].staff).map(x=>x===from?to:x))};const at=nowISO();const nw={...old,routing,updatedAt:at,updatedBy:S.me.id};await bulkPut('config','org',nw);undo.push({k:'config',id:'org',old,at,sent:strOf(nw)});okN+=rts.length;await bulkAudit('platform','reassigned','config',null,'Alert recipient: '+a+' → '+b).catch(()=>{})}});
   const res=await bulkRun('Reassigning from '+a+' to '+b,jobs);const f=res.fails;RAS={from,to:'',sel:null,undo,bad:f.length||res.left,msg:`${plural(okN,'entry','entries')} moved from ${a} to ${b}.`+(f.length?' Not changed: '+f.slice(0,8).map(x=>{const i=x.job.g[0];return (i.r.ref||i.r.name||'')+' ('+x.msg+')'}).join('; ')+(f.length>8?' and '+(f.length-8)+' more':'')+'.':'')+(res.left?' Saving stopped after repeated errors; '+res.left+' not tried.':'')};render()}
 async function raUndo(){const s=RAS;if(BULK.on||!s.undo)return;const r=await bulkUndo(s.undo,'platform','Reassignment');RAS={from:s.from,to:'',sel:null,msg:'Reassignment undone: '+plural(r.n,'record')+' restored.'+(r.kept.length?' Kept because they were changed since: '+r.kept.join(', ')+'.':'')};render()}
 DACTS.staff=r=>raCan()?btn('Reassign records',`raOpen(${js(r.id)})`):'';
