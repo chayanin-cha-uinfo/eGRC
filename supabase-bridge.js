@@ -299,8 +299,22 @@
 #egrc-auth .msg{margin-top:12px;font-size:13px;padding:8px 10px;border-radius:6px;display:none}
 #egrc-auth .msg.bad{display:block;background:var(--red-soft,#f7e1de);color:var(--red,#b4372b)}
 #egrc-auth .msg.ok{display:block;background:var(--grn-soft,#dcefe2);color:var(--grn,#2c7444)}
+#egrc-auth #ea-lang{float:right;width:auto;margin:0;padding:3px 9px;font-size:12px;background:none;color:inherit;border:1px solid var(--line,#cbd5d3);border-radius:5px;cursor:pointer}
 #egrc-auth .seal{display:inline-block;font-weight:700;font-size:11px;letter-spacing:.08em;background:var(--acc,#0b6e63);color:var(--acc-ink,#fff);border-radius:5px;padding:4px 7px;margin-bottom:12px}`;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* Thai for the sign-in pages; the choice is shared with the app (egrc-lang) */
+  const TH = {"Sign in": "เข้าสู่ระบบ", ". Use the email your platform admin knows you by.": " ใช้อีเมลที่ผู้ดูแลแพลตฟอร์มลงทะเบียนให้คุณ", "Email": "อีเมล", "Password": "รหัสผ่าน", "Access is by invitation.": "เข้าใช้ได้เฉพาะผู้ที่ได้รับเชิญ", "Forgot password?": "ลืมรหัสผ่าน?", "Email me a sign-in link instead": "ส่งลิงก์เข้าสู่ระบบทางอีเมลแทน", "Reset password": "ตั้งรหัสผ่านใหม่", "We will email you a link to set a new password.": "เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ทางอีเมล", "Send reset link": "ส่งลิงก์", "Back to sign in": "กลับไปหน้าเข้าสู่ระบบ", "If that email has an account, a reset link is on its way.": "หากอีเมลนี้มีบัญชี ระบบกำลังส่งลิงก์ให้", "Email me a link": "ส่งลิงก์ทางอีเมล", "For people who already have an account.": "สำหรับผู้ที่มีบัญชีแล้ว", "Send sign-in link": "ส่งลิงก์เข้าสู่ระบบ", "Check your inbox for the sign-in link.": "ตรวจสอบกล่องจดหมายเพื่อเปิดลิงก์เข้าสู่ระบบ", "Set a new password": "ตั้งรหัสผ่านใหม่", "New password (at least 8 characters)": "รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)", "Save password": "บันทึกรหัสผ่าน", "Enter your code": "กรอกรหัส", "Open your authenticator app and enter the 6-digit code for": "เปิดแอปยืนยันตัวตนแล้วกรอกรหัส 6 หลักของ", "Code": "รหัส", "Verify": "ยืนยัน", "Sign out": "ออกจากระบบ", "Set up your authenticator": "ตั้งค่าแอปยืนยันตัวตน", "The platform needs a second step at every sign-in. Scan this code with Microsoft Authenticator, Google Authenticator or a similar app, then enter the 6-digit code it shows.": "แพลตฟอร์มต้องยืนยันตัวตนขั้นที่สองทุกครั้งที่เข้าสู่ระบบ สแกนรหัสนี้ด้วย Microsoft Authenticator, Google Authenticator หรือแอปที่คล้ายกัน แล้วกรอกรหัส 6 หลักที่แสดง", "Or enter this key by hand:": "หรือกรอกคีย์นี้เอง:", "Turn on and continue": "เปิดใช้และดำเนินการต่อ", "Could not load": "โหลดไม่สำเร็จ", "The Supabase library did not load. Check your internet connection and reload.": "โหลดไลบรารี Supabase ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่", "Database not ready": "ฐานข้อมูลยังไม่พร้อม", "Invalid login credentials": "อีเมลหรือรหัสผ่านไม่ถูกต้อง", "Invalid TOTP code entered": "รหัสไม่ถูกต้อง"};
+  let th = false; try { th = localStorage.getItem('egrc-lang') === 'th'; } catch (e) { }
+  const say = (t) => (th && TH[t]) || t;
+  function translate() {
+    root.lang = th ? 'th' : 'en';
+    const w = document.createTreeWalker(root, 4); let n;
+    while ((n = w.nextNode())) { const t = n.egrcEn || n.data, k = t.trim().replace(/\s+/g, ' '), name = CFG.appName || 'eGRC Platform'; n.egrcEn = t;
+      if (!th) { n.data = t; continue; }
+      if (TH[k]) n.data = TH[k] + (/\s$/.test(t) ? ' ' : '');
+      else if (k.includes(name)) { const p = k.split(name).map((x) => TH[x] || TH[x.trim()] || ''); n.data = (p[0] ? p[0] + ' ' : '') + name + (p[1] || ''); } }
+    const b = document.getElementById('ea-lang'); b.textContent = th ? 'EN' : 'ไทย'; b.lang = th ? 'en' : 'th'; b.title = th ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย';
+  }
   let root = null;
   function screen(html) {
     if (!root) {
@@ -308,9 +322,11 @@
       root = document.createElement('div'); root.id = 'egrc-auth'; document.body.appendChild(root);
     }
     root.hidden = false;
-    root.innerHTML = `<div class="box"><div class="seal">GRC</div>${html}<div class="msg" id="ea-msg"></div></div>`;
+    root.innerHTML = `<div class="box"><button type="button" id="ea-lang"></button><div class="seal">GRC</div>${html}<div class="msg" id="ea-msg"></div></div>`;
+    document.getElementById('ea-lang').onclick = () => { th = !th; try { localStorage.setItem('egrc-lang', th ? 'th' : 'en'); } catch (e) { } translate(); };
+    translate();
   }
-  function msg(t, kind) { const m = document.getElementById('ea-msg'); if (m) { m.className = 'msg ' + (kind || 'bad'); m.textContent = t; } }
+  function msg(t, kind) { const m = document.getElementById('ea-msg'); if (m) { m.className = 'msg ' + (kind || 'bad'); m.textContent = say(t); if (m.firstChild) m.firstChild.egrcEn = t; } }
   function alertBox(t) { console.warn(t); try { if (window.toast) window.toast(t, 'bad'); } catch (e) { } }
   const redirect = () => location.origin + location.pathname;
   const val = (id) => (document.getElementById(id) || {}).value || '';
