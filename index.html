@@ -164,7 +164,7 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
 #modal .mb{padding:14px 18px;overflow:auto;flex:1}
 #modal .mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
 .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
-.fg .full{grid-column:1/-1}
+.fg .full{grid-column:1/-1}.fg .nr{grid-column-start:1}
 .fsec{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--acc);font-weight:600;margin-top:10px;padding-bottom:4px;border-bottom:1px solid var(--line2)}
 .fl{display:flex;flex-direction:column;gap:3px;min-width:0}
 .fl>label{font-size:11.5px;color:var(--mut);font-weight:500}.fl>label .rq{color:var(--red)}
@@ -249,6 +249,7 @@ select.mini{padding:4px 8px;border:1px solid var(--line);border-radius:7px;backg
   #tabs{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
   #view{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
   .fg{grid-template-columns:1fr}
+  .fg:has(>.half){grid-template-columns:repeat(2,minmax(0,1fr))}.fg:has(>.half)>:not(.half){grid-column:1/-1}
   .dl{grid-template-columns:1fr}.dl dt{margin-top:6px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -5922,7 +5923,7 @@ const staffOpts=()=>D.staff.slice().sort(by(s=>s.name)).map(s=>[s.id,s.name+(s.p
 function fieldOptions(f,rec){if(f.t==='ref'||f.t==='refs')return refOpts(f.o,f.filter,rec);if(f.t==='staff'||f.t==='staffs')return staffOpts();if(f.t==='unit'||f.t==='units')return unitOpts();if(f.t==='obl')return oblOpts(rec,f);return f.t==='pick'?optList(f,rec):optList(f,rec).map(tl)}
 function oblOpts(rec,f){return D.obligations.filter(o=>!f.filter||f.filter(o,rec)).map(o=>{const l=R('laws',o.law);return [o.id,(l?(l.ref||'')+' '+(l.short||l.title)+' · ':'')+(o.clause?o.clause+' ':'')+(o.title||trunc(o.requirement,80))]})}
 function fieldHtml(f,rec){if(f.sec)return `<div class="fsec">${esc(TX(f.sec))}</div>`;
-  const v=rec[f.k];const id='f_'+f.k;const req=f.req?' <span class="rq">*</span>':'';const full=f.full||['area','table','refs','obl','staffs','units','multi','ro','rich'].includes(f.t)?'full':'';
+  const v=rec[f.k];const id='f_'+f.k;const req=f.req?' <span class="rq">*</span>':'';const full=f.full||['area','table','refs','obl','staffs','units','multi','ro','rich'].includes(f.t)?'full':f.half?(f.nr?'half nr':'half'):'';
   let inp='';const vv=v??(f.def!==undefined?(typeof f.def==='function'?f.def(rec):f.def):'');
   switch(f.t){
     case 'area':inp=`<textarea id="${id}" rows="${f.rows||3}" placeholder="${esc(TX(f.ph||''))}">${esc(vv)}</textarea>`;break;
@@ -6043,6 +6044,7 @@ function detailDefault(k,r,fields){fields=fields||schemaFor(k,r);let h='';let op
   for(const f of fields){if(f.sec){if(open)h+='</dl>';h+=`<div class="dsec">${esc(TX(f.sec))}</div><dl class="dl">`;open=true;continue}
     if(!open){h+='<dl class="dl">';open=true}if(f.noDetail)continue;if(f.show&&!f.show(r)&&!r[f.k])continue;
     if(f.t==='table'){h+=`</dl><div class="sm mut" style="margin:8px 0 4px">${esc(TX(f.l))}</div>${arr(r[f.k]).length?fmtVal(f,r[f.k],r):'<span class="faint">—</span>'}<dl class="dl">`;continue}
+    const p=f.pair&&fields.find(x=>x.k===f.pair);if(p){h+=`<dt>${esc(TX(f.l))} / ${esc(TX(p.l))}</dt><dd>${r[f.k]||r[p.k]?fmtVal(f,r[f.k],r)+' / '+fmtVal(p,r[p.k],r):fmtVal(f,'',r)}</dd>`;continue}
     h+=`<dt>${esc(TX(f.l))}</dt><dd>${fmtVal(f,r[f.k],r)}</dd>`}
   if(open)h+='</dl>';return h}
 
@@ -7750,7 +7752,7 @@ async function astReset(){if(await ask(TX("Reset asset settings?"),TX("Saved set
 const SITE_TYPES=['Head office','Branch office','Data centre','Co-location / DR site','Warehouse','Factory / plant','Retail outlet','Remote / satellite office','Other'];
 const SEC_MEASURES=['Access card','CCTV','Guards','Visitor registration','Locked server room','Fire detection / suppression','UPS','Generator','Flood protection','Environmental monitoring','Clean desk'];
 SCHEMA.sites=[F('name','Site name','t',null,{req:1,full:1}),F('stype','Site type','sel',SITE_TYPES),F('status','Status','sel',['Active','Planned','Under renovation','Closed'],{def:'Active'}),F('criticality','Business criticality','sel',CRIT),F('manager','Site manager','staff'),F('unit','Responsible unit','unit'),F('description','Description','area'),
-  SEC('Address & map location'),F('address','Address','area'),F('province','Province / city'),F('postcode','Postcode'),F('country','Country','t',null,{def:'Thailand'}),F('lat','Latitude','t',null,{help:'Paste "13.7563, 100.5018" from Google Maps here and it splits automatically.'}),F('lng','Longitude'),
+  SEC('Address & map location'),F('address','Address','area'),F('province','Province / city'),F('postcode','Postcode'),F('country','Country','t',null,{def:'Thailand'}),F('lat','Latitude','t',null,{half:1,nr:1,pair:'lng',help:'Paste "13.7563, 100.5018" from Google Maps here and it splits automatically.'}),F('lng','Longitude','t',null,{half:1,noDetail:1}),
   SEC('Premises'),F('ownership','Ownership','sel',['Owned','Leased','Co-location','Third-party managed','Shared / serviced office']),F('landlord','Landlord / provider','ref','parties'),F('leaseEnd','Lease / contract end','date'),F('area','Floor area (m²)','num'),F('floors','Floors / buildings'),F('people','People on site','num'),F('hours','Operating hours'),F('processes','Business processes run here','refs','processes'),
   SEC('Physical security & safety'),F('measures','Measures','multi',SEC_MEASURES),F('lastDrill','Last fire / evacuation drill','date'),F('lastInspection','Last safety inspection','date'),F('contacts','Emergency contacts','table',[['name','Name'],['role','Role'],['phone','Phone']]),F('notes','Notes','area')];
 HOOK.beforeSave.sites=r=>{const m=/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(r.lat||'');if(m){r.lat=m[1];r.lng=m[2]}if(r.lat!==''&&r.lat!=null&&(isNaN(+r.lat)||Math.abs(+r.lat)>90))return TX("Latitude must be between -90 and 90.");if(r.lng!==''&&r.lng!=null&&(isNaN(+r.lng)||Math.abs(+r.lng)>180))return TX("Longitude must be between -180 and 180.");return r};
