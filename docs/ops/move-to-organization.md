@@ -1,7 +1,7 @@
 # Move eGRC into a GitHub organization
 
-From `chayanin-cha-uinfo/eGRC` (site `https://chayanin-cha-uinfo.github.io/eGRC/`) to `NEW-OWNER/eGRC`
-(site `https://NEW-OWNER.github.io/eGRC/`). The Supabase project (eGRC-sg) does not move.
+From `chayanin-cha-uinfo/eGRC` (site `https://chayanin-cha-uinfo.github.io/eGRC/`) to `uinmgmapp/eGRC`
+(site `https://uinmgmapp.github.io/eGRC/`). The Supabase project (eGRC-sg) does not move.
 The full plan, with the reasons, is in the hardening plan doc ("Move to a GitHub organization").
 
 ## What moves by itself and what doesn't
@@ -32,17 +32,17 @@ Before (nothing changes for users):
 1. Create the organization (Free plan) and pick its name. Turn on required two-factor sign-in for members.
 2. Merge the pull request that adds `EGRC_EXTRA_ORIGINS`, then redeploy both functions
    (`supabase functions deploy egrc-files --no-verify-jwt`, same for `egrc-law`). Confirm `EGRC_APP_URL` is set first.
-3. Set `EGRC_EXTRA_ORIGINS` to `https://NEW-OWNER.github.io`. Add `https://NEW-OWNER.github.io/eGRC/` to Supabase Redirect URLs (keep the old one).
-4. Create the public repository `chayanin-cha-uinfo.github.io` with the files in `docs/ops/old-address-redirect/` (NEW-OWNER filled in),
-   and turn on Pages from `main` / root. It stays hidden behind the live site until the move.
+3. Set `EGRC_EXTRA_ORIGINS` to `https://uinmgmapp.github.io`. Add `https://uinmgmapp.github.io/eGRC/` to Supabase Redirect URLs (keep the old one).
+4. Create the public repository `chayanin-cha-uinfo.github.io` with `docs/ops/old-address-redirect/404.html` at its root,
+   and turn on Pages from `main` / root. It only answers for addresses the live site doesn't have, so it takes over `/eGRC/` after the move.
 5. Install the Claude GitHub App on the organization, with access to `eGRC`.
 
 Move (about 10 minutes, away from the nightly backup's run time; ask admins not to edit during it):
 6. Repository **Settings → General → Danger Zone → Transfer ownership** → the organization.
 7. **Settings → Pages** in the moved repository: confirm it publishes `main` / root at the new address.
-8. Set `EGRC_APP_URL` to `https://NEW-OWNER.github.io/eGRC/` and `EGRC_EXTRA_ORIGINS` to `https://chayanin-cha-uinfo.github.io`.
+8. Set `EGRC_APP_URL` to `https://uinmgmapp.github.io/eGRC/` and `EGRC_EXTRA_ORIGINS` to `https://chayanin-cha-uinfo.github.io`.
    Set Supabase **Site URL** to the new address.
-9. In every local clone: `git remote set-url origin https://github.com/NEW-OWNER/eGRC.git`.
+9. In every local clone: `git remote set-url origin https://github.com/uinmgmapp/eGRC.git`.
 
 After:
 10. Tell users the new address and that they need to sign in again.
