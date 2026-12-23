@@ -221,8 +221,10 @@ async function handle(req: Request): Promise<Response> {
     case 'invite': {
       const email = String(body.email || '').trim().toLowerCase(), name = String(body.name || '').trim().slice(0, 120);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !name) fail(400, 'Enter a name and a valid email.');
-      const back = APP_URL || String(body.redirect || '');
-      const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: name }, redirectTo: back || undefined });
+      // The invitation link must only ever lead back to this platform, so the address comes from the
+      // function's own setting and never from the request.
+      if (!APP_URL) fail(500, 'EGRC_APP_URL is not set on the function. Set it before sending invitations.');
+      const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: name }, redirectTo: APP_URL });
       if (error) fail(400, /already/i.test(error.message) ? 'That email already has an account.' : error.message);
       const uid = data.user!.id;
       const { error: e2 } = await admin.from('egrc_records').upsert({ path: 'members', id: uid, data: { name, email, platformRole: 'member', status: 'active', modules: {}, invitedBy: me.id, invitedAt: new Date().toISOString() } });

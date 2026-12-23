@@ -1,0 +1,30 @@
+# eGRC Platform: security checks before anything reaches GitHub Pages.
+# Runs on every pull request and every push to main. Make "Security checks" a required status
+# check in the main branch ruleset so a failing change cannot be merged.
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only token: this workflow never writes to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Security checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Third-party actions are pinned to a full commit so a moved tag cannot change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Config, CSP and credential checks
+        run: node scripts/security-check.mjs
