@@ -24,7 +24,10 @@ holder of the age **private** key can open it, so keep that key safe and offline
 4. In GitHub open **Settings → Secrets and variables → Actions → New repository secret** and add
    `SUPABASE_DB_URL` (the string from step 3) and `BACKUP_AGE_RECIPIENT` (the `age1...` public key).
 5. Optional, for uploaded files: in Supabase **Storage → S3 Connection** create an access key and
-   add `STORAGE_S3_ACCESS_KEY_ID` and `STORAGE_S3_SECRET_ACCESS_KEY` the same way.
+   add `STORAGE_S3_ACCESS_KEY_ID` and `STORAGE_S3_SECRET_ACCESS_KEY` the same way. Supabase cannot
+   limit these keys to one bucket or to reading only: they can read and change every Storage file and
+   skip the access rules. Keep them only in these secrets, name the key "nightly-backup" so it is easy
+   to find, and revoke it in the same screen if it may have leaked.
 6. In GitHub **Actions → Nightly backup → Run workflow** once, and check it ends green.
 
 If a night fails, GitHub emails the repository owner.
