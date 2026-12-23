@@ -1,0 +1,9 @@
+# Keeps the pinned GitHub Actions up to date. The site's own libraries are vendored in vendor/
+# and are tracked by hand in docs/ops/components.md.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
