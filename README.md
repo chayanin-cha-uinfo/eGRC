@@ -13,6 +13,8 @@ The claude.ai version keeps working on its own. Nothing here changes it.
 | `supabase-bridge.js` | Connects the platform to Supabase: sign-in screen, database, live updates, files. |
 | `vendor/supabase-js-2.120.0.min.js` | The Supabase library, kept here so the site does not depend on a CDN. |
 | `basemap-th.js` | Outline map data (Natural Earth, public domain) for the Facility Management site map. The street map uses OpenStreetMap / CARTO tiles and Leaflet from cdn.jsdelivr.net. |
+| `pdf-forms.js` | Makes the PDF files of forms and reports (pdfmake, and the Sarabun font for Thai). Loaded only when somebody downloads one. |
+| `confirm.html`, `confirm.js` | Public page that a QR code opens. People without an account confirm a policy or an asset handover there. It can only call two database functions. |
 | `supabase/setup.sql` | Creates the database table, access rules and file storage. Run it once. |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
 
@@ -77,7 +79,7 @@ If someone loses their authenticator: **Authentication → Users**, open the per
 - **Language:** people switch between English and Thai with the button at the bottom of the menu or on the sign-in page. A platform admin sets the language for new users on the Organisation profile. Records, the activity log, exports and Excel templates stay as typed or in English.
 - **Thai law search (iApp)** runs through the Edge Function `egrc-law` (JWT verification off; it checks the session, MFA and the "Thai law search" right itself). Save the iApp key as the function secret `IAPP_API_KEY`, then switch iApp on in **Integrations & security**. Each search costs 0.1 IC on that iApp account.
 - **Removing someone.** Set them to Removed in Users & access, and delete their user in **Authentication → Users**.
-- **Updating the platform.** Replace `index.html` (and `basemap-th.js` if it changed) in the repository with the new version. Leave `config.js` as it is.
+- **Updating the platform.** Replace `index.html` (and the other files next to it that changed) in the repository with the new version. Leave `config.js` as it is.
 
 ## Access rules (enforced by the database)
 
