@@ -10,7 +10,8 @@
 //
 // Function secrets (Supabase → Edge Functions → Secrets):
 //   IAPP_API_KEY    key from https://iapp.co.th/control/api-keys
-//   EGRC_APP_URL    optional, https://chayanin-cha-uinfo.github.io/eGRC/
+//   EGRC_APP_URL    optional, this site's address, e.g. https://YOUR-OWNER.github.io/eGRC/
+//   EGRC_EXTRA_ORIGINS optional, other site origins to allow, comma-separated (used while moving)
 // SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase.
 //
 // API reference: https://www.iapp.co.th/docs/data/legal/thai-legal
@@ -23,8 +24,24 @@ const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
 const APP_URL = Deno.env.get('EGRC_APP_URL') || '';
 const API = (Deno.env.get('IAPP_API_BASE') || 'https://api.iapp.co.th') + '/v3/store/data/thai-legal';
 
+// Browser origins allowed to call this function: the origin of EGRC_APP_URL first, then any listed in
+// EGRC_EXTRA_ORIGINS (comma-separated), for example the old address while the site moves to a new one.
+// The old personal-account address is used only when neither secret is set.
+const ORIGINS = [APP_URL, ...(Deno.env.get('EGRC_EXTRA_ORIGINS') || '').split(',')]
+  .map((u) => { try { return u.trim() ? new URL(u.trim()).origin : ''; } catch { return ''; } })
+  .filter((o, i, a) => o && a.indexOf(o) === i);
+if (!ORIGINS.length) ORIGINS.push('https://chayanin-cha-uinfo.github.io');
+// Answer with the caller's origin when it is on the list, so two addresses can work at once.
+function withOrigin(req: Request, res: Response): Response {
+  const o = req.headers.get('origin');
+  if (!o || o === ORIGINS[0] || !ORIGINS.includes(o)) return res;
+  const h = new Headers(res.headers); h.set('Access-Control-Allow-Origin', o);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
 const CORS = {
-  'Access-Control-Allow-Origin': APP_URL ? new URL(APP_URL).origin : 'https://chayanin-cha-uinfo.github.io',
+  'Access-Control-Allow-Origin': ORIGINS[0],
+  'Vary': 'Origin',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
@@ -120,10 +137,12 @@ async function handle(req: Request): Promise<Response> {
   return json({ data: await TOOLS[tool](body.args && typeof body.args === 'object' ? body.args : {}) });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(async (req) => withOrigin(req, await serve(req)));
+
+async function serve(req: Request): Promise<Response> {
   try { return await handle(req); }
   catch (e) {
     if (e instanceof HttpErr) return json({ error: e.message, code: e.code }, e.status);
     console.error(e); return json({ error: 'Something went wrong on the server.', code: 'server' }, 500);
   }
-});
+}

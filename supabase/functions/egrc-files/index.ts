@@ -13,7 +13,8 @@
 //
 // Function secrets (Supabase → Edge Functions → Secrets):
 //   EGRC_SECRET_KEY       32+ random characters, encrypts stored credentials
-//   EGRC_APP_URL          https://chayanin-cha-uinfo.github.io/eGRC/
+//   EGRC_APP_URL          this site's address, e.g. https://YOUR-OWNER.github.io/eGRC/
+//   EGRC_EXTRA_ORIGINS    optional, other site origins to allow, comma-separated (used while moving)
 //   GOOGLE_CLIENT_ID      OAuth client (type "Web application")
 //   GOOGLE_CLIENT_SECRET
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
@@ -32,8 +33,24 @@ const MAX = 20 * 1024 * 1024;
 
 const admin = createClient(SB_URL, SERVICE, { auth: { persistSession: false } });
 
+// Browser origins allowed to call this function: the origin of EGRC_APP_URL first, then any listed in
+// EGRC_EXTRA_ORIGINS (comma-separated), for example the old address while the site moves to a new one.
+// The old personal-account address is used only when neither secret is set.
+const ORIGINS = [APP_URL, ...(Deno.env.get('EGRC_EXTRA_ORIGINS') || '').split(',')]
+  .map((u) => { try { return u.trim() ? new URL(u.trim()).origin : ''; } catch { return ''; } })
+  .filter((o, i, a) => o && a.indexOf(o) === i);
+if (!ORIGINS.length) ORIGINS.push('https://chayanin-cha-uinfo.github.io');
+// Answer with the caller's origin when it is on the list, so two addresses can work at once.
+function withOrigin(req: Request, res: Response): Response {
+  const o = req.headers.get('origin');
+  if (!o || o === ORIGINS[0] || !ORIGINS.includes(o)) return res;
+  const h = new Headers(res.headers); h.set('Access-Control-Allow-Origin', o);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
 const CORS = {
-  'Access-Control-Allow-Origin': APP_URL ? new URL(APP_URL).origin : 'https://chayanin-cha-uinfo.github.io',
+  'Access-Control-Allow-Origin': ORIGINS[0],
+  'Vary': 'Origin',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Expose-Headers': 'content-disposition',
@@ -235,7 +252,9 @@ async function handle(req: Request): Promise<Response> {
   return fail(400, 'Unknown action.');
 }
 
-Deno.serve(async (req) => {
+Deno.serve(async (req) => withOrigin(req, await serve(req)));
+
+async function serve(req: Request): Promise<Response> {
   try { return await handle(req); }
   catch (e) { const st = e instanceof HttpErr ? e.status : 500; return json({ error: (e as Error).message || 'error' }, st); }
-});
+}
