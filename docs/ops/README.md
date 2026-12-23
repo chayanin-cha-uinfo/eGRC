@@ -11,6 +11,7 @@ project **eGRC-sg** (`zvmqgtfsictryhihveta`, Singapore).
 | [incident-response.md](incident-response.md) | Something looks wrong: leaked key, odd access, outage |
 | [key-rotation.md](key-rotation.md) | Changing a key or secret on a schedule or after a leak |
 | [components.md](components.md) | Checking third-party code for security updates |
+| [move-to-organization.md](move-to-organization.md) | Moving the repository to a GitHub organization (new site address) |
 
 Rule for every runbook: a change to production (the live Supabase project, its settings, its
 functions, or the `main` branch) is made by the platform owner or with their written approval,
