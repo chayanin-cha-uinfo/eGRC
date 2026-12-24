@@ -5434,6 +5434,7 @@ const THV={__proto__:null,
 "Accept":"ยอมรับความเสี่ยง",
 "Contract":"สัญญา",
 "Pass":"ผ่าน"};
+Object.assign(TH,{"Units and sites are managed in the Application Portal (Admin). Opening it now.":"หน่วยงานและสถานที่จัดการในพอร์ทัลแอปพลิเคชัน (ผู้ดูแลระบบ) กำลังเปิดให้","Edit units in Application Portal":"แก้ไขหน่วยงานในพอร์ทัลแอปพลิเคชัน","Edit sites in Application Portal":"แก้ไขสถานที่ในพอร์ทัลแอปพลิเคชัน","Shown read only: this is edited in the Application Portal (Admin) and updates here by itself.":"แสดงแบบอ่านอย่างเดียว ข้อมูลนี้แก้ไขในพอร์ทัลแอปพลิเคชัน (ผู้ดูแลระบบ) และอัปเดตที่นี่เอง","Open Admin":"เปิดหน้าผู้ดูแลระบบ"});
 function TX(k,...a){const s=LANG==='th'&&TH[k]||k;return a.length&&typeof s==='string'?s.replace(/\{(\d+)\}/g,(m,i)=>i<a.length?String(a[i]):m):s}
 function tv(v){if(LANG!=='th'||typeof v!=='string'||!v)return v;const x=THV[v]||TH[v];if(x)return x;
   for(const [re,t] of TODO_TH){const m=re.exec(v);if(m)return typeof t==='string'?t.replace(/\{(\d)\}/g,(q,i)=>m[+i+1]||''):t(m)}return v}
@@ -5811,7 +5812,7 @@ async function saveRec(k,rec,o={}){const c=C[k];const isNew=!rec.id||!IX[k][rec.
   const sent=strOf(r);const sv=await (o.put||dbSet)(k,r.id,r);if(sv)for(const f of Object.keys(sv))r[f]=sv[f];if(sv)for(const f of Object.keys(r))if(!(f in sv))delete r[f];if(IX[k][r.id])r[BASE]=IX[k][r.id][BASE];r[SENT]=sent;
   if(!o.silent)audit(o.area||c.mod||'platform',o.action||(isNew?'created':'updated'),k,r,o.detail);
   return r}
-async function delRec(k,id,o={}){const r=IX[k][id];if(!r)return;await dbDel(k,id);
+async function delRec(k,id,o={}){if(CORE_OWNED[k]){coreTell(k);return}const r=IX[k][id];if(!r)return;await dbDel(k,id);
   // cascade links, attachments, comments
   for(const l of D.links.filter(l=>(l.aCol===k&&l.aId===id)||(l.bCol===k&&l.bId===id)))await dbDel('links',l.id).catch(()=>{});
   for(const a of D.attachments.filter(a=>a.col===k&&a.rid===id))await dbDel('attachments',a.id).catch(()=>{});
@@ -6159,7 +6160,19 @@ function collectLoose(fields,base){const o={...base};for(const f of fields){if(f
 const SCHEMA={};const FORMTITLE={};const FORMWIRE={};
 function schemaFor(k,rec){const s=SCHEMA[k];return typeof s==='function'?s(rec||{}):(s||[])}
 const rtLow=(k,rec)=>LANG==='th'?TX(FORMTITLE[k]?FORMTITLE[k](rec):C[k].name):FORMTITLE[k]?FORMTITLE[k](rec):C[k].name.toLowerCase();/* record type inside a sentence */
-function editRec(k,id,preset={},o={}){const old=id?R(k,id):null;const rec=old?clone(old):{...preset};const fields=o.fields||schemaFor(k,rec);
+/* Org units and sites are managed in the Application Portal (Admin) and arrive here within seconds.
+   Their shared fields show read only; eGRC's own fields (unit head, site criticality, lease…) stay editable.
+   The database keeps the shared fields as they are, so this only makes the screen clear. */
+const CORE_ADMIN='https://uinmgmapp.github.io/admin/';
+const CORE_OWNED={units:['code','name','parent','email','description','docCode'],sites:['name','stype','status','unit','address','province','postcode','country','lat','lng']};
+function coreOpen(k){window.open(CORE_ADMIN+'#'+(k==='units'?'units':'sites'),'_blank','noopener')}
+function coreTell(k){toast(TX("Units and sites are managed in the Application Portal (Admin). Opening it now."));coreOpen(k)}
+const coreBtn=k=>btn(TX(k==='units'?"Edit units in Application Portal":"Edit sites in Application Portal"),`coreOpen(${JSON.stringify(k)})`,{cls:'p'});
+const coreNote=k=>banner('info',`<span class="grow">${esc(TX("Shown read only: this is edited in the Application Portal (Admin) and updates here by itself."))}</span>${btn(TX("Open Admin"),`coreOpen(${JSON.stringify(k)})`,{cls:'sm'})}`);
+function coreFields(k,fields){const own=CORE_OWNED[k];if(!own)return fields;return fields.map(f=>{if(f.sec||!own.includes(f.k))return f;
+  const show=r=>{const v=r[f.k];if(v===undefined||v===null||v==='')return '—';if(f.t==='ref')return esc(lbl(f.o,v)||v);return esc(tv(String(v)))};
+  return {...f,t:'ro',o:show,req:0,help:'',pair:undefined}})}
+function editRec(k,id,preset={},o={}){if(CORE_OWNED[k]&&!id){coreTell(k);return}const old=id?R(k,id):null;const rec=old?clone(old):{...preset};const fields=CORE_OWNED[k]?coreFields(k,o.fields||schemaFor(k,rec)):(o.fields||schemaFor(k,rec));if(CORE_OWNED[k])o={...o,intro:coreNote(k)+(o.intro||'')};
   const t=o.title||say(old?TX("Edit {0}{1}",rtLow(k,rec),old.ref?' '+old.ref:''):TX("New {0}",rtLow(k,rec)));
   modal({title:t,rec:old?{k,id}:null,size:o.size||(fields.length>14?'wide':''),body:(o.intro||'')+formBody(fields,rec),foot:`<button class="btn" onclick="closeModal()">${TX("Cancel")}</button><button class="btn p" id="fsave">${esc(o.saveLabel||TX("Save"))}</button>`,
     onOpen:m=>{msWire(m);wireShow(fields,rec);if(FORMWIRE[k])FORMWIRE[k](m,rec);if(o.onOpen)o.onOpen(m,rec);$('#fsave').onclick=async()=>{let r=collect(fields,rec);const err=validate(fields,r);if(err)return merr(err);
@@ -7945,14 +7958,14 @@ MOD('fac',{name:'Facility Management',group:'Management Systems',sub:'Sites & Fa
   views:[['overview','Overview',vFacOverview],['sites','Sites',vSites],['map','Map',vSiteMap]]});
 const drillDue=s=>['Critical','High'].includes(s.criticality)&&s.status==='Active'&&(!s.lastDrill||dDiff(today(),s.lastDrill)>365);
 function vFacOverview(){const ss=D.sites.filter(s=>s.status!=='Closed');const devs=D.systems.filter(a=>!a.site&&['Endpoint','Physical','Infrastructure'].includes((astType(a.type)||{}).cls)&&a.status==='Active');
-  PAGE.acts=(canEditMaster()||canW('fac','create')?btn(TX("+ Site"),"editRec('sites',null,{status:'Active',country:'Thailand'})",{cls:'p'}):'')+impBtn('sites');
+  PAGE.acts=coreBtn('sites');
   const lease=ss.filter(s=>s.leaseEnd&&dDiff(s.leaseEnd,today())<=180);
   let h=kpis([kpi(ss.filter(s=>s.status==='Active').length,TX("Sites in use"),{go:'fac-sites'}),kpi(ss.filter(s=>['Critical','High'].includes(s.criticality)).length,TX("Critical / high")),kpi(D.systems.filter(a=>a.site).length,TX("Assets located"),{s:TX("{0} devices / records with no site",devs.length)}),kpi(ss.filter(s=>!s.lat||!s.lng).length,TX("Sites without map location")),kpi(lease.length,TX("Leases ending in 180 days"),{s:TX("{0} fire drills overdue",ss.filter(drillDue).length),cls:lease.length?'amb':''})]);
   SMAP.data.ov={sites:ss,mode:'crit',fit:'ov'};h+=card(TX("Map"),smapSlot('ov','340px')+smapLegend(ss,'crit')+smapBaseNote(),{acts:btn(TX("Open map"),"go('fac-map')",{cls:'sm'})});
   const att=[...ss.filter(s=>!s.lat||!s.lng).map(s=>[s,'No map location','']),...lease.map(s=>[s,say(TX("Lease ends {0}",fmtD(s.leaseEnd))),'amb']),...ss.filter(drillDue).map(s=>[s,'No fire drill in the last 12 months','red'])];
   h+=card(TX("Needs attention"),att.length?`<div class="list1">${att.map(([s,t,c])=>`<div>${refLink('sites',s.id)} <span class="pill ${c}">${esc(tv(t))}</span></div>`).join('')}</div>`:`<div class="mut sm">${TX("Nothing needs attention.")}</div>`);return h}
 function vSites(){const id='fac-list';const u=ui(id);let rows=D.sites;if(u.t)rows=rows.filter(s=>s.stype===u.t);if(u.c)rows=rows.filter(s=>s.criticality===u.c);
-  PAGE.acts=(canEditMaster()||canW('fac','create')?btn(TX("+ Site"),"editRec('sites',null,{status:'Active',country:'Thailand'})",{cls:'p'}):'')+impBtn('sites');
+  PAGE.acts=coreBtn('sites');
   const cf=chipFilter(id,rows,[['act',TX("Active"),s=>s.status==='Active'],['',TX("All"),()=>true],['closed',TX("Closed"),s=>s.status==='Closed']]);
   return `${banner('info',`<div class="grow">${TX("Sites are shared master data: processes, incidents, BIAs and continuity plans link to them.")}</div>`)}<div class="bar">${searchBox(id)}${selFilter(id,'t',TX("All types"),SITE_TYPES)}${selFilter(id,'c',TX("Any criticality"),CRIT)}</div>${cf.html}<div class="card"><div class="bd flush">${list(id,cf.rows.sort(byRef),[[TX("Ref"),r=>`<span class="ref">${esc(r.ref)}</span>`],[TX("Site"),r=>esc(r.name)],[TX("Type"),r=>esc(tv(r.stype||''))],[TX("Province"),r=>esc(r.province||'')],[TX("Criticality"),r=>sevPill(r.criticality)],[TX("Assets"),r=>String(D.systems.filter(a=>a.site===r.id).length),{n:1}],[TX("Map"),r=>{const g=gmaps(r);return g?`<a href="${esc(g)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${TX("Google Maps")}</a>`:''}],[TX("Status"),r=>pill(r.status)]],{onRow:r=>`openRec('sites',${js(r.id)})`,empty:empty(TX("No sites yet"),TX("Add offices, data centres and DR sites."))})}</div></div>`}
 function siteMapSvg(ss){const pts=ss.filter(s=>s.lat&&s.lng&&!isNaN(+s.lat)&&!isNaN(+s.lng));if(!pts.length)return `<div class="mut sm">${TX("Add latitude and longitude to sites to place them on the map.")}</div>`;
@@ -9139,7 +9152,7 @@ ALERT('access_review',{label:'Quarterly access review due',mod:'platform',area:'
 ADMIN_FN.org=()=>{const u=ui('adm-o');u.tab=u.tab||'profile';const tabs=[['profile','Profile'],['chart','Org chart'],['staff','Staff directory'],['alerts','Alerts & notifications'],...(window.EGRC_REMIND?[['mail','Email reminders']]:[])];
   let h=`<div class="chips">${tabs.map(t=>`<span class="chip ${u.tab===t[0]?'on':''}" onclick="ui('adm-o').tab='${t[0]}';render()">${esc(TX(t[1]))}</span>`).join('')}</div>`;
   if(u.tab==='profile'){const f=orgF();PAGE.acts=btn(TX("Save profile"),'orgSave()',{cls:'p'});h+=`<div class="card"><div class="bd">${formBody(f,CFG('org'))}</div></div>`}
-  if(u.tab==='chart'){PAGE.acts=btn(TX("+ Unit"),"editRec('units',null,{})",{cls:'p'})+impBtn('units')+btn(TX("Add departments already used in records"),'unitsFromRecords()');h+=orgTree()}
+  if(u.tab==='chart'){PAGE.acts=coreBtn('units');h+=orgTree()}
   if(u.tab==='staff'){PAGE.acts=btn(TX("+ Person"),"editRec('staff',null,{})",{cls:'p'})+impBtn('staff');h+=`<div class="bar">${searchBox('adm-st')}</div><div class="card"><div class="bd flush">${list('adm-st',D.staff.slice().sort(by(s=>s.name)),[[TX("Name"),s=>`<b>${esc(s.name)}</b>`],[TX("Employee ID"),s=>esc(s.eid||'')],[TX("Position"),s=>esc(s.position||'')],[TX("Unit"),s=>esc(s.unit||'')],[TX("Email"),s=>esc(s.email||'')],[TX("Platform user"),s=>s.uid?pill(who(s.uid),'grn'):''],[TX("Responsibilities"),s=>arr(s.resp).map(r=>`<span class="pill">${esc(tv(r))}</span>`).join(' ')]],{onRow:s=>`openRec('staff',${js(s.id)})`,empty:empty(TX("No people yet"),TX("Staff records feed every Owner field and alert routing."))})}</div></div>`}
   if(u.tab==='mail')h+=vReminders();
   if(u.tab==='alerts'){PAGE.acts=btn(TX("Copy digest"),'alertDigest()');const rt=CFG('org').routing||{};h+=banner('info',`<div class="grow">${TX("Recipients linked to a platform user see their alerts on Home → Alerts for you. Alerts with no recipients go to platform admins. The platform cannot send email or chat messages; use Copy digest to send a summary by hand.")}</div>`);
@@ -9302,7 +9315,7 @@ function impCanNew(g,rec){if(S.ro)return false;switch(g.k){case 'units':case 'st
 function impCanUpd(g,old){if(['units','staff'].includes(g.k))return !S.ro&&isAdmin();if(g.k==='activities'&&!canW('ropa','import'))return false;return recEditable(g.k,old)}
 const impRegs=()=>IMP.filter(g=>impCanNew(g));
 const impBtn=k=>impReg(k)&&impCanNew(impReg(k))?btn(TX("Import Excel"),`impOpen(${js(k)})`):'';
-function impOpen(k){if(!BULK.on)IMPS={k};else IMPS.k=k;go('imp-excel')}
+function impOpen(k){if(CORE_OWNED[k]){coreTell(k);return}if(!BULK.on)IMPS={k};else IMPS.k=k;go('imp-excel')}
 
 /* ---------- values to and from cells ---------- */
 const impN=s=>String(s??'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
