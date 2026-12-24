@@ -2903,7 +2903,7 @@ const TH={__proto__:null,
 "History":"ประวัติ",
 "Hold personal data":"มีข้อมูลส่วนบุคคล",
 "Holds personal data":"มีข้อมูลส่วนบุคคล",
-"Home":"หน้าหลัก","Dashboard":"แดชบอร์ด","Back to the Application Portal":"กลับไปที่พอร์ทัลแอปพลิเคชัน",
+"Home":"หน้าหลัก","Dashboard":"แดชบอร์ด","Your profile in the Application Portal":"โปรไฟล์ของคุณในพอร์ทัลแอปพลิเคชัน","Back to the Application Portal":"กลับไปที่พอร์ทัลแอปพลิเคชัน",
 "Horizon":"ช่วงเวลา",
 "Host names and IPs (one per line)":"ชื่อโฮสต์และ IP (บรรทัดละหนึ่งรายการ)",
 "Hosting":"การติดตั้ง",
@@ -5868,7 +5868,7 @@ const staffName=id=>{const s=R('staff',id);return s?s.name:''};
 const myStaff=()=>D.staff.find(s=>s.uid&&s.uid===S.me.id);
 
 /* ===================== icons ===================== */
-const ICONS={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',scale:'M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0zM8 21h8',badge:'M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z',
+const ICONS={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',scale:'M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0zM8 21h8',badge:'M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z',
  file:'M6 2h9l5 5v15H6zM14 2v6h6',hand:'M4 7h16v10H4zM4 11h16M9 15h2',flow:'M4 5h6v5H4zM14 14h6v5h-6zM7 10v4h10',shield:'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z',
  risk:'M12 3l10 18H2zM12 10v5M12 18v.5',check:'M4 12l5 5L20 6',audit:'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l6 6',wrench:'M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2z',
  plan:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',monitor:'M3 4h18v12H3zM8 20h8M12 16v4M9 8h6v4H9z',building:'M4 21V5l8-3 8 3v16M9 21v-5h6v5M8 8h2M14 8h2M8 12h2M14 12h2',
@@ -6029,7 +6029,7 @@ function renderRoute(m,v){
   cur=cur||vs[0];PAGE.crumb=TX(M.group)+(M.sub?' · '+TX(M.sub):'');PAGE.title=TX(M.name)+(vs.length>1&&cur[1]!=='Overview'?' · '+TX(cur[1]):'');
   PAGE.tabs=vs.length>1?tabsHtml(m,vs,cur[4]?cur[4]:cur[0]):'';return cur[2]()}
 function navCount(id){const n=sum(ALERTS.filter(a=>a.mod===id&&can(a.mod,'view')),a=>alertItems(a).length);return n}
-function renderNav(m,v){const nav=$('#nav');const st=nav.scrollTop;let h=`<a class="ni" href="../" title="${TX("Back to the Application Portal")}">${icon('home')}<span class="lbl">${TX("Home")}</span></a><a class="ni ${m==='home'||!m?'on':''}" title="${TX("Dashboard")}" onclick="go('home')">${icon('chart')}<span class="lbl">${TX("Dashboard")}</span>${(()=>{const n=myAlerts().reduce((s,a)=>s+a.items.length,0);return n?'<span class="cnt">'+n+'</span>':''})()}</a>${gateScreen()?'':`<a class="ni ${m==='my'?'on':''}" title="${TX("My work")}" onclick="go('my')">${icon('check')}<span class="lbl">${TX("My work")}</span>${workCount()?'<span class="cnt">'+workCount()+'</span>':''}</a>`}`;
+function renderNav(m,v){const nav=$('#nav');const st=nav.scrollTop;let h=`<a class="ni" href="../" title="${TX("Back to the Application Portal")}">${icon('home')}<span class="lbl">${TX("Home")}</span></a><a class="ni ${m==='home'||!m?'on':''}" title="${TX("Dashboard")}" onclick="go('home')">${icon('chart')}<span class="lbl">${TX("Dashboard")}</span>${(()=>{const n=myAlerts().reduce((s,a)=>s+a.items.length,0);return n?'<span class="cnt">'+n+'</span>':''})()}</a>${gateScreen()?'':`<a class="ni ${m==='my'?'on':''}" title="${TX("My work")}" onclick="go('my')">${icon('check')}<span class="lbl">${TX("My work")}</span>${workCount()?'<span class="cnt">'+workCount()+'</span>':''}</a>`}<a class="ni" href="../#profile" title="${TX("Your profile in the Application Portal")}">${icon('user')}<span class="lbl">${LANG==='th'?'โปรไฟล์':'Profile'}</span></a>`;
   h+=navHtml(m,v);
   nav.innerHTML=h;nav.scrollTop=st;
   $('#orgname').textContent=CFG('org').name||TX("Governance · Risk · Compliance");
