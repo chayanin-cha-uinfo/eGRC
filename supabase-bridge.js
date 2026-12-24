@@ -62,6 +62,36 @@
     return out;
   }
 
+  /* Lists that open together are loaded in one request (egrc_load) instead of one request each:
+     ~63 parallel requests queued on the server and made eGRC slow to open. A list the batch
+     can't serve (too large, ordered with a limit, or an error) loads the old way. */
+  let batch = null;
+  function loadBatched(path, opts) {
+    if (opts.limit || opts.order) return fetchRows(path, opts);
+    if (!batch) {
+      const b = batch = { paths: new Map() };
+      setTimeout(async () => {
+        batch = null;
+        let res = null;
+        try {
+          const { data, error } = await sb.rpc('egrc_load', { p_paths: [...b.paths.keys()] });
+          if (!error && data && typeof data === 'object') res = data;
+        } catch (e) { res = null; }
+        b.paths.forEach((waiters, p) => {
+          const rows = res && Array.isArray(res[p]) ? res[p] : null;
+          waiters.forEach(([ok, fail]) => {
+            if (rows) ok(rows.map((r) => ({ id: r.id, data: r.data })));
+            else fetchRows(p, {}).then(ok, fail);
+          });
+        });
+      }, 0);
+    }
+    return new Promise((ok, fail) => {
+      if (!batch.paths.has(path)) batch.paths.set(path, []);
+      batch.paths.get(path).push([ok, fail]);
+    });
+  }
+
   function snap(rows) {
     return {
       docs: rows.map((r) => ({ id: r.id, data: () => r.data || {} })),
@@ -149,7 +179,7 @@
         const load = async () => {
           loading = true; pending = [];
           try {
-            const rows = await fetchRows(path, opts);
+            const rows = await loadBatched(path, opts);
             map.clear(); rows.forEach((r) => map.set(r.id, r));
             pending.forEach(([t, r]) => apply(t, r));
             loading = false; pending = [];
@@ -178,7 +208,7 @@
       return { id: u.id, name: md.full_name || md.name || (u.email || '').split('@')[0], email: u.email || '', isOwner: !!(WHO && WHO.isOwner) };
     },
     async can() { return true; },
-    async canEdit() { const r = await sb.rpc('egrc_whoami'); return !!(r.data && r.data.isAdmin); }
+    async canEdit() { if (WHO) return !!WHO.isAdmin; const r = await sb.rpc('egrc_whoami'); return !!(r.data && r.data.isAdmin); }
   };
 
   /* ---------------- downloads ---------------- */
