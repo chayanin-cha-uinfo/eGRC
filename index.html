@@ -2903,7 +2903,7 @@ const TH={__proto__:null,
 "History":"ประวัติ",
 "Hold personal data":"มีข้อมูลส่วนบุคคล",
 "Holds personal data":"มีข้อมูลส่วนบุคคล",
-"Home":"หน้าหลัก",
+"Home":"หน้าหลัก","Dashboard":"แดชบอร์ด","Back to the Application Portal":"กลับไปที่พอร์ทัลแอปพลิเคชัน",
 "Horizon":"ช่วงเวลา",
 "Host names and IPs (one per line)":"ชื่อโฮสต์และ IP (บรรทัดละหนึ่งรายการ)",
 "Hosting":"การติดตั้ง",
@@ -6029,7 +6029,7 @@ function renderRoute(m,v){
   cur=cur||vs[0];PAGE.crumb=TX(M.group)+(M.sub?' · '+TX(M.sub):'');PAGE.title=TX(M.name)+(vs.length>1&&cur[1]!=='Overview'?' · '+TX(cur[1]):'');
   PAGE.tabs=vs.length>1?tabsHtml(m,vs,cur[4]?cur[4]:cur[0]):'';return cur[2]()}
 function navCount(id){const n=sum(ALERTS.filter(a=>a.mod===id&&can(a.mod,'view')),a=>alertItems(a).length);return n}
-function renderNav(m,v){const nav=$('#nav');const st=nav.scrollTop;let h=`<a class="ni ${m==='home'||!m?'on':''}" title="${TX("Home")}" onclick="go('home')">${icon('home')}<span class="lbl">${TX("Home")}</span>${(()=>{const n=myAlerts().reduce((s,a)=>s+a.items.length,0);return n?'<span class="cnt">'+n+'</span>':''})()}</a>${gateScreen()?'':`<a class="ni ${m==='my'?'on':''}" title="${TX("My work")}" onclick="go('my')">${icon('check')}<span class="lbl">${TX("My work")}</span>${workCount()?'<span class="cnt">'+workCount()+'</span>':''}</a>`}`;
+function renderNav(m,v){const nav=$('#nav');const st=nav.scrollTop;let h=`<a class="ni" href="../" title="${TX("Back to the Application Portal")}">${icon('home')}<span class="lbl">${TX("Home")}</span></a><a class="ni ${m==='home'||!m?'on':''}" title="${TX("Dashboard")}" onclick="go('home')">${icon('chart')}<span class="lbl">${TX("Dashboard")}</span>${(()=>{const n=myAlerts().reduce((s,a)=>s+a.items.length,0);return n?'<span class="cnt">'+n+'</span>':''})()}</a>${gateScreen()?'':`<a class="ni ${m==='my'?'on':''}" title="${TX("My work")}" onclick="go('my')">${icon('check')}<span class="lbl">${TX("My work")}</span>${workCount()?'<span class="cnt">'+workCount()+'</span>':''}</a>`}`;
   h+=navHtml(m,v);
   nav.innerHTML=h;nav.scrollTop=st;
   $('#orgname').textContent=CFG('org').name||TX("Governance · Risk · Compliance");
