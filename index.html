@@ -5434,7 +5434,7 @@ const THV={__proto__:null,
 "Accept":"ยอมรับความเสี่ยง",
 "Contract":"สัญญา",
 "Pass":"ผ่าน"};
-Object.assign(TH,{"Maintenance jobs past due (field app)":"งานบำรุงรักษาที่เลยกำหนด (แอปภาคสนาม)","Checklist items failed in the last 30 days (field app)":"รายการตรวจที่ไม่ผ่านใน 30 วัน (แอปภาคสนาม)","Left the company (Application Portal)":"ลาออกแล้ว (พอร์ทัลแอปพลิเคชัน)","Sites with overdue or failed maintenance (field app)":"สถานที่ที่บำรุงรักษาเลยกำหนดหรือไม่ผ่าน (แอปภาคสนาม)","{0} past due, {1} failed checks":"เลยกำหนด {0} งาน ไม่ผ่าน {1} รายการ","Leavers who still have an eGRC account":"ผู้ลาออกที่ยังมีบัญชี eGRC","left on {0}":"ลาออกเมื่อ {0}","Last maintenance (field app)":"บำรุงรักษาล่าสุด (แอปภาคสนาม)","Set by the Application Portal when a maintenance job here is checked and closed.":"พอร์ทัลแอปพลิเคชันบันทึกให้เมื่องานบำรุงรักษาที่นี่ผ่านการตรวจและปิดงานแล้ว","Field app report":"รายงานจากแอปภาคสนาม","Units and sites are managed in the Application Portal (Admin). Opening it now.":"หน่วยงานและสถานที่จัดการในพอร์ทัลแอปพลิเคชัน (ผู้ดูแลระบบ) กำลังเปิดให้","Edit units in Application Portal":"แก้ไขหน่วยงานในพอร์ทัลแอปพลิเคชัน","Edit sites in Application Portal":"แก้ไขสถานที่ในพอร์ทัลแอปพลิเคชัน","Shown read only: this is edited in the Application Portal (Admin) and updates here by itself.":"แสดงแบบอ่านอย่างเดียว ข้อมูลนี้แก้ไขในพอร์ทัลแอปพลิเคชัน (ผู้ดูแลระบบ) และอัปเดตที่นี่เอง","Open Admin":"เปิดหน้าผู้ดูแลระบบ"});
+Object.assign(TH,{"Maintenance jobs past due (field app)":"งานบำรุงรักษาที่เลยกำหนด (แอปภาคสนาม)","Checklist items failed in the last 30 days (field app)":"รายการตรวจที่ไม่ผ่านใน 30 วัน (แอปภาคสนาม)","Left the company (Application Portal)":"ลาออกแล้ว (พอร์ทัลแอปพลิเคชัน)","Sites with overdue or failed maintenance (field app)":"สถานที่ที่บำรุงรักษาเลยกำหนดหรือไม่ผ่าน (แอปภาคสนาม)","{0} past due, {1} failed checks":"เลยกำหนด {0} งาน ไม่ผ่าน {1} รายการ","Leavers who still have an eGRC account":"ผู้ลาออกที่ยังมีบัญชี eGRC","left on {0}":"ลาออกเมื่อ {0}","Last maintenance (field app)":"บำรุงรักษาล่าสุด (แอปภาคสนาม)","Set by the Application Portal when a maintenance job here is checked and closed.":"พอร์ทัลแอปพลิเคชันบันทึกให้เมื่องานบำรุงรักษาที่นี่ผ่านการตรวจและปิดงานแล้ว","Field app report":"รายงานจากแอปภาคสนาม","Units and sites are managed in the Application Portal (Admin). Opening it now.":"หน่วยงานและสถานที่จัดการในพอร์ทัลแอปพลิเคชัน (ผู้ดูแลระบบ) กำลังเปิดให้","Edit units in Application Portal":"แก้ไขหน่วยงานในพอร์ทัลแอปพลิเคชัน","Edit sites in Application Portal":"แก้ไขสถานที่ในพอร์ทัลแอปพลิเคชัน","Shown read only: this is edited in the Application Portal (Admin) and updates here by itself.":"แสดงแบบอ่านอย่างเดียว ข้อมูลนี้แก้ไขในพอร์ทัลแอปพลิเคชัน (ผู้ดูแลระบบ) และอัปเดตที่นี่เอง","Open Admin":"เปิดหน้าผู้ดูแลระบบ","Open the Assets platform":"เปิดแพลตฟอร์มทรัพย์สิน","Asset handovers and counts are done in the Assets platform now. What was recorded here stays for reference.":"การส่งมอบและการตรวจนับทรัพย์สินทำในแพลตฟอร์มทรัพย์สินแล้ว รายการที่บันทึกไว้ที่นี่ยังเก็บไว้ให้ดูได้","From the Assets platform: the asset details are shown read only and update here by themselves. Risk fields such as owner, ratings and personal data stay editable here.":"มาจากแพลตฟอร์มทรัพย์สิน รายละเอียดทรัพย์สินแสดงแบบอ่านอย่างเดียวและอัปเดตที่นี่เอง ส่วนข้อมูลด้านความเสี่ยง เช่น เจ้าของ ระดับการประเมิน และข้อมูลส่วนบุคคล ยังแก้ไขที่นี่ได้","This asset is managed in the Assets platform. Retire it there.":"ทรัพย์สินนี้จัดการในแพลตฟอร์มทรัพย์สิน ให้ปลดระวางที่นั่น"});
 function TX(k,...a){const s=LANG==='th'&&TH[k]||k;return a.length&&typeof s==='string'?s.replace(/\{(\d+)\}/g,(m,i)=>i<a.length?String(a[i]):m):s}
 function tv(v){if(LANG!=='th'||typeof v!=='string'||!v)return v;const x=THV[v]||TH[v];if(x)return x;
   for(const [re,t] of TODO_TH){const m=re.exec(v);if(m)return typeof t==='string'?t.replace(/\{(\d)\}/g,(q,i)=>m[+i+1]||''):t(m)}return v}
@@ -5812,7 +5812,7 @@ async function saveRec(k,rec,o={}){const c=C[k];const isNew=!rec.id||!IX[k][rec.
   const sent=strOf(r);const sv=await (o.put||dbSet)(k,r.id,r);if(sv)for(const f of Object.keys(sv))r[f]=sv[f];if(sv)for(const f of Object.keys(r))if(!(f in sv))delete r[f];if(IX[k][r.id])r[BASE]=IX[k][r.id][BASE];r[SENT]=sent;
   if(!o.silent)audit(o.area||c.mod||'platform',o.action||(isNew?'created':'updated'),k,r,o.detail);
   return r}
-async function delRec(k,id,o={}){if(CORE_OWNED[k]){coreTell(k);return}const r=IX[k][id];if(!r)return;await dbDel(k,id);
+async function delRec(k,id,o={}){if(CORE_OWNED[k]){coreTell(k);return}if(coreAsset(k,IX[k]&&IX[k][id])){toast(TX("This asset is managed in the Assets platform. Retire it there."));assetsOpen();return}const r=IX[k][id];if(!r)return;await dbDel(k,id);
   // cascade links, attachments, comments
   for(const l of D.links.filter(l=>(l.aCol===k&&l.aId===id)||(l.bCol===k&&l.bId===id)))await dbDel('links',l.id).catch(()=>{});
   for(const a of D.attachments.filter(a=>a.col===k&&a.rid===id))await dbDel('attachments',a.id).catch(()=>{});
@@ -6165,14 +6165,20 @@ const rtLow=(k,rec)=>LANG==='th'?TX(FORMTITLE[k]?FORMTITLE[k](rec):C[k].name):FO
    The database keeps the shared fields as they are, so this only makes the screen clear. */
 const CORE_ADMIN='https://uinmgmapp.github.io/admin/';
 const CORE_OWNED={units:['code','name','parent','email','description','docCode'],sites:['name','stype','status','unit','address','province','postcode','country','lat','lng','lastMaintenance','maintOverdue','maintFailed30']};
+const CORE_ASSETS='https://uinmgmapp.github.io/assets/';
+const CORE_ASSET_FIELDS=['ref','name','type','status','unit','techOwner','assignedTo','manufacturer','model','serial','os','purchased','warrantyEnd','eol','site','siteArea','classification','hosts'];
+const coreAsset=(k,r)=>k==='systems'&&!!(r&&r.coreAt);
+function assetsOpen(){window.open(CORE_ASSETS,'_blank','noopener')}
+const assetsMoved=()=>banner('info',`<span class="grow">${esc(TX("Asset handovers and counts are done in the Assets platform now. What was recorded here stays for reference."))}</span>`);
+const coreAssetNote=()=>banner('info',`<span class="grow">${esc(TX("From the Assets platform: the asset details are shown read only and update here by themselves. Risk fields such as owner, ratings and personal data stay editable here."))}</span>${btn(TX("Open the Assets platform"),'assetsOpen()',{cls:'sm'})}`);
 function coreOpen(k){window.open(CORE_ADMIN+'#'+(k==='units'?'units':'sites'),'_blank','noopener')}
 function coreTell(k){toast(TX("Units and sites are managed in the Application Portal (Admin). Opening it now."));coreOpen(k)}
 const coreBtn=k=>btn(TX(k==='units'?"Edit units in Application Portal":"Edit sites in Application Portal"),`coreOpen(${JSON.stringify(k)})`,{cls:'p'});
 const coreNote=k=>banner('info',`<span class="grow">${esc(TX("Shown read only: this is edited in the Application Portal (Admin) and updates here by itself."))}</span>${btn(TX("Open Admin"),`coreOpen(${JSON.stringify(k)})`,{cls:'sm'})}`);
-function coreFields(k,fields){const own=CORE_OWNED[k];if(!own)return fields;return fields.map(f=>{if(f.sec||!own.includes(f.k))return f;
+function coreFields(k,fields,ownList){const own=ownList||CORE_OWNED[k];if(!own)return fields;return fields.map(f=>{if(f.sec||!own.includes(f.k))return f;
   const show=r=>{const v=r[f.k];if(v===undefined||v===null||v==='')return '—';if(f.t==='ref')return esc(lbl(f.o,v)||v);return esc(tv(String(v)))};
   return {...f,t:'ro',o:show,req:0,help:'',pair:undefined}})}
-function editRec(k,id,preset={},o={}){if(CORE_OWNED[k]&&!id){coreTell(k);return}const old=id?R(k,id):null;const rec=old?clone(old):{...preset};const fields=CORE_OWNED[k]?coreFields(k,o.fields||schemaFor(k,rec)):(o.fields||schemaFor(k,rec));if(CORE_OWNED[k])o={...o,intro:coreNote(k)+(o.intro||'')};
+function editRec(k,id,preset={},o={}){if(CORE_OWNED[k]&&!id){coreTell(k);return}const old=id?R(k,id):null;const rec=old?clone(old):{...preset};const ca=coreAsset(k,old);const fields=CORE_OWNED[k]?coreFields(k,o.fields||schemaFor(k,rec)):ca?coreFields(k,o.fields||schemaFor(k,rec),CORE_ASSET_FIELDS):(o.fields||schemaFor(k,rec));if(CORE_OWNED[k])o={...o,intro:coreNote(k)+(o.intro||'')};if(ca)o={...o,intro:coreAssetNote()+(o.intro||'')};
   const t=o.title||say(old?TX("Edit {0}{1}",rtLow(k,rec),old.ref?' '+old.ref:''):TX("New {0}",rtLow(k,rec)));
   modal({title:t,rec:old?{k,id}:null,size:o.size||(fields.length>14?'wide':''),body:(o.intro||'')+formBody(fields,rec),foot:`<button class="btn" onclick="closeModal()">${TX("Cancel")}</button><button class="btn p" id="fsave">${esc(o.saveLabel||TX("Save"))}</button>`,
     onOpen:m=>{msWire(m);wireShow(fields,rec);if(FORMWIRE[k])FORMWIRE[k](m,rec);if(o.onOpen)o.onOpen(m,rec);$('#fsave').onclick=async()=>{let r=collect(fields,rec);const err=validate(fields,r);if(err)return merr(err);
@@ -10456,7 +10462,7 @@ const HO_EN='I have received the assets listed here in working order. I have rea
 const HO_TH='ข้าพเจ้าได้รับทรัพย์สินตามรายการนี้ในสภาพใช้งานได้ ได้อ่านนโยบายการใช้งานที่ยอมรับได้แล้วและจะปฏิบัติตาม จะแจ้งทันทีหากทรัพย์สินสูญหาย เสียหาย หรือถูกใช้ในทางที่ผิด และจะส่งคืนเมื่อได้รับแจ้งหรือเมื่อพ้นจากหน้าที่';
 const HO_NAME=/acceptable[ -]use|การใช้งานที่ยอมรับได้|การใช้งานทรัพย์สิน/i;
 function hoSet(){const s=CFG('handover');const auto=D.docs.find(d=>d.status==='Effective'&&HO_NAME.test(d.title||''));return {on:s.on!=='No',doc:s.doc||(auto?auto.id:''),statement:s.statement||HO_EN,statementTh:s.statementTh||HO_TH,days:s.days||7}}
-const hoRun=()=>!S.ro&&canEditMaster();
+const hoRun=()=>false; // handovers are done in the Assets platform now
 const hoOpen=r=>['Waiting','Cannot confirm'].includes(r.status);
 const hoLate=r=>r.status==='Waiting'&&isOverdue(r.due);
 const hoLive=r=>r.status!=='Cancelled'&&!r.endedOn;
@@ -10569,8 +10575,8 @@ function hoSelAll(){const q=(ui('ast-ho').q||'').toLowerCase();for(const r of HO
 function hoSel(i){i.checked?HOSEL.add(i.value):HOSEL.delete(i.value);render()}
 const hoAct=f=>f([...HOSEL]);
 function vHands(){const id='ast-ho',W=hoRun(),all=D.hands,live=all.filter(hoLive),miss=hoMissing(),s=hoSet(),d=R('docs',s.doc);
-  PAGE.acts=(W?btn(TX("+ Handover"),'hoGive()',{cls:'p'}):'')+btn(TX("CSV"),'hoCsv()')+(canW('ast','settings')?btn(TX("Handover settings"),'hoSettings()'):'');
-  let h=kpis([kpi(live.filter(r=>r.status==='Waiting').length,TX("Waiting for an answer")),kpi(live.filter(hoLate).length,TX("Overdue"),{cls:live.some(hoLate)?'red':''}),kpi(live.filter(r=>r.status==='Cannot confirm').length,TX("Cannot confirm"),{cls:live.some(r=>r.status==='Cannot confirm')?'red':''}),kpi(live.filter(r=>r.status==='Confirmed').length,TX("Confirmed, asset in use"))]);
+  PAGE.acts=btn(TX("Open the Assets platform"),'assetsOpen()',{cls:'p'})+btn(TX("CSV"),'hoCsv()');
+  let h=assetsMoved()+kpis([kpi(live.filter(r=>r.status==='Waiting').length,TX("Waiting for an answer")),kpi(live.filter(hoLate).length,TX("Overdue"),{cls:live.some(hoLate)?'red':''}),kpi(live.filter(r=>r.status==='Cannot confirm').length,TX("Cannot confirm"),{cls:live.some(r=>r.status==='Cannot confirm')?'red':''}),kpi(live.filter(r=>r.status==='Confirmed').length,TX("Confirmed, asset in use"))]);
   if(!s.on)h+=banner('warn',`<div class="grow">${TX("Requests are switched off. Assigning an asset does not ask for a confirmation.")}</div>`);
   else if(!d)h+=banner('warn',`<div class="grow">${TX("No Acceptable Use Policy is chosen, so people confirm the statement alone. Choose an effective document in the handover settings.")}</div>`);
   if(W&&s.on&&miss.length)h+=banner('info',`<div class="grow">${TX("{0} in use with a holder who was never asked to confirm, for example after an Excel import.",plural(miss.length,'asset'))}</div>${btn(TX("Ask them"),'hoAskAll()',{cls:'sm'})}`);
@@ -10656,7 +10662,7 @@ const cnText=()=>LANG==='th'?CN_TH:CN_EN;
 let CN_BY={},CN_LAST={};
 HOOK.index.clines=()=>{CN_BY={};CN_LAST={};for(const r of D.clines){const g=CN_BY[r.count]=CN_BY[r.count]||{};(g[r.key]=g[r.key]||{})[r.kind]=r;
   if((r.kind==='c'&&r.found==='Yes')||(r.kind==='x'&&r.asset)||(r.kind==='h'&&r.has==='Yes')){const o=CN_LAST[r.key];if(!o||(r.at||'')>(o.at||''))CN_LAST[r.key]=r}}};
-const cnRun=()=>canW('ast','count');
+const cnRun=()=>false; // counts are done in the Assets platform now
 const cnMineIds=()=>work().ids;
 const cnCan=c=>c.status==='Open'&&!S.ro&&(cnRun()||arr(c.counters).some(i=>cnMineIds().includes(i)));
 const cnHeld=c=>c.status==='Open'&&c.method!==CNT_TEAM?arr(c.lines).filter(l=>l.holder&&cnMineIds().includes(l.holder)):[];
@@ -10826,8 +10832,8 @@ const cnScopeTxt=c=>{const n=(k,l)=>arr(l).map(i=>(R(k,i)||{}).name||'').filter(
 function cnOpen(id){closeDrawer();const u=ui('ast-cnt');if(u.cur!==id){CNSEL.clear();Object.assign(cnU(),{q:'',at:'',dept:'',site:'',_ichip:0})}u.cur=id;if(route().join('-')==='ast-counts')render();else go('ast-counts')}
 function cnBack(){ui('ast-cnt').cur='';render()}
 function vCounts(){const id='ast-cnt',u=ui(id);const c=u.cur&&R('counts',u.cur);if(c)return vCount(c);const all=D.counts,op=all.filter(c=>c.status==='Open'),W=cnRun(),dev=cnAssets(),y=addM(today(),-12),ok=dev.filter(a=>cnLast(a)&&cnLast(a).at.slice(0,10)>=y).length,sm=op.map(cnSum);
-  PAGE.acts=(W?btn(TX("+ Asset count"),cnNew(),{cls:'p'}):'')+btn(TX("CSV"),'cnCsv()');
-  let h=kpis([kpi(op.length,TX("Counts under way")),kpi(sm.length?pct(sum(sm,s=>s.counted),sum(sm,s=>s.n))+'%':'—',TX("Counted so far")),kpi(sum(sm,s=>s.open),TX("Differences to decide"),{cls:sm.some(s=>s.open)?'red':''}),kpi(dev.length?pct(ok,dev.length)+'%':'—',TX("Devices verified in 12 months"),{s:TX("{0} of {1}",ok,dev.length)}),kpi(op.filter(cnLate).length,TX("Counts past the date"),{cls:op.some(cnLate)?'red':''})]);
+  PAGE.acts=btn(TX("Open the Assets platform"),'assetsOpen()',{cls:'p'})+btn(TX("CSV"),'cnCsv()');
+  let h=assetsMoved()+kpis([kpi(op.length,TX("Counts under way")),kpi(sm.length?pct(sum(sm,s=>s.counted),sum(sm,s=>s.n))+'%':'—',TX("Counted so far")),kpi(sum(sm,s=>s.open),TX("Differences to decide"),{cls:sm.some(s=>s.open)?'red':''}),kpi(dev.length?pct(ok,dev.length)+'%':'—',TX("Devices verified in 12 months"),{s:TX("{0} of {1}",ok,dev.length)}),kpi(op.filter(cnLate).length,TX("Counts past the date"),{cls:op.some(cnLate)?'red':''})]);
   const mine=op.filter(c=>cnHeld(c).some(l=>!((CN_BY[c.id]||{})[l.id]||{}).h));for(const c of mine)h+=banner('info',`<div class="grow">${TX("{0}: please confirm the assets you hold by {1}.",esc(c.title),esc(fmtD(c.due)))}</div>${btn(TX("Confirm my assets"),`cnMe(${js(c.id)})`,{cls:'sm p'})}`);
   const cf=chipFilter(id,all,[['cur',TX("Current"),c=>['Draft','Open'].includes(c.status)],['done',TX("Closed"),c=>['Closed','Cancelled'].includes(c.status)],['',TX("All"),()=>true]]);
   return h+`<div class="bar">${searchBox(id,'Search counts')}</div>${cf.html}<div class="card"><div class="bd flush">${list(id,cf.rows.slice().sort(by(c=>c.due||'',-1)),[['Ref',c=>`<span class="ref">${esc(c.ref)}</span>`,{sort:c=>c.ref}],['Asset count',c=>`${esc(c.title)}<div class="xs mut">${esc(cnScopeTxt(c))}</div>`,{cls:'wrapcell',sort:c=>c.title}],['Assets',c=>String(cnSum(c).n),{n:1}],['Counted',c=>{const s=cnSum(c);return c.status==='Draft'?'—':`${prog(s.pct)}<span class="xs mut">${s.counted}/${s.n}</span>`}],['Not found',c=>c.status==='Draft'?'—':String(cnSum(c).missing),{n:1}],['To decide',c=>c.status==='Draft'?'—':String(cnSum(c).open),{n:1}],['Finish by',c=>dueTxt(c.due,c.status!=='Open'),{sort:c=>c.due||''}],['Count lead',c=>esc(staffName(c.owner))],['Status',c=>cnPill(c)]],{onRow:c=>`cnOpen(${js(c.id)})`,text:c=>[c.ref,c.title,cnScopeTxt(c),staffName(c.owner)].join(' '),empty:empty(TX("No asset counts here"),TX("Count your devices once or every year: holders confirm what they have, the team scans the stickers, and each difference gets a decision."),W?btn(TX("+ Asset count"),cnNew(),{cls:'p'}):'')})}</div></div>`}
