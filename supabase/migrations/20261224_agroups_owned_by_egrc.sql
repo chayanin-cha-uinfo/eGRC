@@ -1,0 +1,7 @@
+-- Asset groups for asset-based risk assessment are made and edited by the GRC team in eGRC again (user, Dec 24 05:54).
+-- Assets stay read only (they come from the Assets platform). The Assets platform no longer sends asset groups.
+-- Applied live as migrations agroups_owned_by_egrc and sync_ignore_agroups:
+--   * egrc_core_guard: only 'systems' (plus units/sites as before) is guarded; 'modules/ast/groups' is free again.
+--   * triggers egrc_records_core / _del: paths units, modules/fac/sites, systems.
+--   * egrc_core_owned: no 'modules/ast/groups' entry.
+--   * egrc_core_sync: kind 'agroup' is ignored; remove only applies to 'systems'.
