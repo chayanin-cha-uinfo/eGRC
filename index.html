@@ -2147,6 +2147,8 @@ const TH={__proto__:null,
 "Clean desk":"โต๊ะทำงานปลอดเอกสาร",
 "Clear activity log":"ล้างบันทึกกิจกรรม",
 "Clear data":"ล้างข้อมูล",
+"Site details such as criticality, ownership, lease, security measures, drills and emergency contacts are edited in the Facility platform. Landlord and business processes stay editable here.":"รายละเอียดสถานที่ เช่น ความสำคัญ การถือครอง สัญญาเช่า มาตรการความปลอดภัย การซ้อม และผู้ติดต่อฉุกเฉิน แก้ไขในระบบอาคารสถานที่ ส่วนผู้ให้เช่าและกระบวนการทางธุรกิจยังแก้ไขได้ที่นี่",
+"Open Facility":"เปิดระบบอาคารสถานที่",
 "Clear decision":"ล้างผลการพิจารณา",
 "Clear screening decision?":"ล้างผลการคัดกรองหรือไม่",
 "Clear selection":"ล้างการเลือก",
@@ -6165,7 +6167,9 @@ const rtLow=(k,rec)=>LANG==='th'?TX(FORMTITLE[k]?FORMTITLE[k](rec):C[k].name):FO
    Their shared fields show read only; eGRC's own fields (unit head, site criticality, lease…) stay editable.
    The database keeps the shared fields as they are, so this only makes the screen clear. */
 const CORE_ADMIN='https://uinmgmapp.github.io/admin/';
-const CORE_OWNED={units:['code','name','parent','email','description','docCode'],sites:['name','stype','status','unit','address','province','postcode','country','lat','lng','lastMaintenance','maintOverdue','maintFailed30']};
+const CORE_OWNED={units:['code','name','parent','email','description','docCode'],sites:['name','stype','status','unit','address','province','postcode','country','lat','lng','lastMaintenance','maintOverdue','maintFailed30',
+  /* site details owned by the Facility platform from 25 Dec 2026; landlord, processes and the IS risk on the map stay here */
+  'criticality','manager','description','ownership','leaseEnd','area','floors','people','hours','measures','lastDrill','lastInspection','contacts','notes']};
 const CORE_ASSETS='https://uinmgmapp.github.io/assets/';
 // Assets and asset groups are managed only in the Assets platform; eGRC shows them read only.
 const coreAsset=k=>k==='systems';
@@ -6176,9 +6180,10 @@ const assetsMoved=()=>banner('info',`<span class="grow">${esc(TX("Asset handover
 function coreOpen(k){window.open(CORE_ADMIN+'#'+(k==='units'?'units':'sites'),'_blank','noopener')}
 function coreTell(k){toast(TX("Units and sites are managed in the Application Portal (Admin). Opening it now."));coreOpen(k)}
 const coreBtn=k=>btn(TX(k==='units'?"Edit units in Application Portal":"Edit sites in Application Portal"),`coreOpen(${JSON.stringify(k)})`,{cls:'p'});
-const coreNote=k=>banner('info',`<span class="grow">${esc(TX("Shown read only: this is edited in the Application Portal (Admin) and updates here by itself."))}</span>${btn(TX("Open Admin"),`coreOpen(${JSON.stringify(k)})`,{cls:'sm'})}`);
+const coreNote=k=>banner('info',`<span class="grow">${esc(TX("Shown read only: this is edited in the Application Portal (Admin) and updates here by itself."))}${k==='sites'?' '+esc(TX("Site details such as criticality, ownership, lease, security measures, drills and emergency contacts are edited in the Facility platform. Landlord and business processes stay editable here.")):''}</span>${btn(TX("Open Admin"),`coreOpen(${JSON.stringify(k)})`,{cls:'sm'})}${k==='sites'?btn(TX("Open Facility"),"window.open('https://uinmgmapp.github.io/facility/#sites','_blank','noopener')",{cls:'sm'}):''}`);
 function coreFields(k,fields,ownList){const own=ownList||CORE_OWNED[k];if(!own)return fields;return fields.map(f=>{if(f.sec||!own.includes(f.k))return f;
-  const show=r=>{const v=r[f.k];if(v===undefined||v===null||v==='')return '—';if(f.t==='ref')return esc(lbl(f.o,v)||v);return esc(tv(String(v)))};
+  const show=r=>{const v=r[f.k];if(v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length))return '—';if(f.t==='ref')return esc(lbl(f.o,v)||v);if(f.t==='staff')return esc(staffName(v)||v);
+    if(f.t==='table'&&Array.isArray(v))return v.map(x=>esc(Object.values(x||{}).filter(Boolean).join(' · '))).join('<br>');if(Array.isArray(v))return v.map(x=>esc(tv(String(x)))).join(', ');return esc(tv(String(v)))};
   return {...f,t:'ro',o:show,req:0,help:'',pair:undefined}})}
 function editRec(k,id,preset={},o={}){if(CORE_OWNED[k]&&!id){coreTell(k);return}if(coreAsset(k)){assetsTell();return}const old=id?R(k,id):null;const rec=old?clone(old):{...preset};const fields=CORE_OWNED[k]?coreFields(k,o.fields||schemaFor(k,rec)):(o.fields||schemaFor(k,rec));if(CORE_OWNED[k])o={...o,intro:coreNote(k)+(o.intro||'')};
   const t=o.title||say(old?TX("Edit {0}{1}",rtLow(k,rec),old.ref?' '+old.ref:''):TX("New {0}",rtLow(k,rec)));
